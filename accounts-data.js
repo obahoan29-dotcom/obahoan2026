@@ -8,19 +8,19 @@ window.STUDENT_ACCOUNTS = window.STUDENT_ACCOUNTS || {};
 window.STUDENT_ACCOUNTS["them-10"] = [
     { stt: 1, pass: "1", sbd: "1001", username: "Haiidang", name: "Hải Đăng", className: "10B" },
     { stt: 2, pass: "2", sbd: "1002", username: "Tạ Thị Ánh Tuyết", name: "Tạ Thị Ánh Tuyết", className: "10E" },
-    { stt: 3, pass: "3", sbd: "1003", username: "Mai Thị Ngọc Diệp", name: "Mai Thị Ngọc Diệp", className: "10H" },
+    { stt: 3, pass: "3", sbd: "1003", username: "Bảo Trâm", name: "Bảo Trâm kd", className: "10b-ymoa" },
     { stt: 4, pass: "4", sbd: "1004", username: "Phạm Duy", name: "Phạm Duy", className: "10D" },
     { stt: 5, pass: "5", sbd: "1005", username: "Khánh An", name: "Khánh An", className: "10A" },
     { stt: 6, pass: "6", sbd: "1006", username: "Dương Huyền", name: "Dương Huyền", className: "10M" },
     { stt: 7, pass: "7", sbd: "1007", username: "Vũ Thị Thủy", name: "Vũ Thị Thủy", className: "10C" },
     { stt: 8, pass: "8", sbd: "1008", username: "Thu Thảo", name: "Thu Thảo", className: "10A" },
     { stt: 9, pass: "9", sbd: "1009", username: "Nguyễn Minh Anh", name: "Nguyễn Minh Anh", className: "10I" },
-    { stt: 10, pass: "10", sbd: "1010", username: "Khánh Linh", name: "Khánh Linh", className: "10B" },
+    { stt: 10, pass: "10", sbd: "1010", username: "Linh Đầu Đinh", name: "Khánh Linh", className: "10B" },
     { stt: 11, pass: "11", sbd: "1011", username: "Ngoc Uyen", name: "Ngoc Uyen", className: "10B" },
     { stt: 12, pass: "12", sbd: "1012", username: "Tưởng điền", name: "Tưởng điền", className: "10h" },
     { stt: 13, pass: "13", sbd: "1013", username: "Thanh Thảo", name: "Thanh Thảo", className: "10M" },
-    { stt: 14, pass: "14", sbd: "1014", username: "Xuân Tưởng", name: "Xuân Tưởng", className: "10k" },
-    { stt: 15, pass: "15", sbd: "1015", username: "Đức Nam", name: "Đức Nam", className: "10H" },
+    { stt: 14, pass: "14", sbd: "1014", username: "Nguyễn Bảo", name: "Nguyễn Quốc Bảo", className: "10B" },
+    { stt: 15, pass: "15", sbd: "1015", username: "Đinh Đạt", name: "Đinh Đạt", className: "10D" },
     { stt: 16, pass: "16", sbd: "1016", username: "Ngọc Diệp", name: "Ngọc Diệp k cư", className: "10M" },
     { stt: 17, pass: "17", sbd: "1017", username: "Tạ Tuấn Anh", name: "Tạ Tuấn Anh", className: "10A" },
     { stt: 18, pass: "18", sbd: "1018", username: "Kim Oanh", name: "Kim Oanh", className: "10PP" },
@@ -38,9 +38,9 @@ window.STUDENT_ACCOUNTS["them-10"] = [
     { stt: 30, pass: "30", sbd: "1030", username: "Ng Mai Lan", name: "Nguyễn Mai Lan", className: "10C" },
     { stt: 31, pass: "31", sbd: "1031", username: "Nguyễn Lan Anh", name: "Nguyễn Lan Anh", className: "10N" },
     { stt: 32, pass: "32", sbd: "1032", username: "Lã Hồng Ngọc", name: "Lã Hồng Ngọc", className: "10C" },
-    { stt: 33, pass: "33", sbd: "1033", username: "Nam Huu", name: "Nam Huu", className: "10a9tauyen" },
-    { stt: 34, pass: "34", sbd: "1034", username: "Đức Tú", name: "Đức Tú", className: "10a3ymoa" },
-    { stt: 35, pass: "35", sbd: "1035", username: "Bùi Anh Tuấn", name: "Bùi Anh Tuấn", className: "10K" },
+    { stt: 33, pass: "33", sbd: "1033", username: "Quốc Khánh", name: "Quốc Khánh", className: "10e" },
+    { stt: 34, pass: "34", sbd: "1034", username: "Vũ Bách", name: "Vũ Bách", className: "10P" },
+    { stt: 35, pass: "35", sbd: "1035", username: "Huyền B", name: "Huyền B", className: "10b" },
     { stt: 36, pass: "36", sbd: "1036", username: "Nguyễn Vũ", name: "Nguyễn Vũ", className: "10C" },
     { stt: 37, pass: "37", sbd: "1037", username: "Lê Thanh Bình", name: "Lê Thanh Bình", className: "10D" },
     { stt: 38, pass: "38", sbd: "1038", username: "Luân aura", name: "Nguyễn Thanh Luân", className: "10E" },
@@ -48,13 +48,9 @@ window.STUDENT_ACCOUNTS["them-10"] = [
     { stt: 40, pass: "40", sbd: "1040", username: "Trần Trung Anh", name: "Trần Trung Anh", className: "10D" },
     { stt: 41, pass: "41", sbd: "1041", username: "Tuấn vũ", name: "Tuấn vũ", className: "10E" },
     { stt: 42, pass: "42", sbd: "1042", username: "Lại Thư", name: "Lại Thư", className: "10a" },
-    { stt: 43, pass: "43", sbd: "1043", username: "Hải Yến", name: "Hải Yến", className: "10c" },
-    { stt: 44, pass: "44", sbd: "1044", username: "Sơn", name: "Sơn", className: "10PP" },
-    { stt: 45, pass: "45", sbd: "1045", username: "Quỳnh", name: "Quỳnh", className: "10k" },
-    { stt: 46, pass: "46", sbd: "1046", username: "Bảo Trâm", name: "Bảo Trâm kd", className: "10b-ymoa" },
-    { stt: 47, pass: "47", sbd: "1047", username: "Ánh Tuyết", name: "Trần Ánh Tuyết", className: "10h" },
-    { stt: 48, pass: "48", sbd: "1048", username: "Hồng Vân", name: "Hồng Vân", className: "10h" },
-    { stt: 49, pass: "49", sbd: "1049", username: "Tường Vy", name: "Tường Vy", className: "10a11-yka" },
+    { stt: 43, pass: "43", sbd: "1043", username: "Sơn", name: "Sơn", className: "10PP" },
+    { stt: 44, pass: "44", sbd: "1044", username: "Hoàng Hải", name: "Hoàng Hải", className: "10D" },
+
     
     { stt: 99, pass: "99", sbd: "1099", username: "Nguyễn Doanh", name: "Nguyễn Doanh", className: "10C" }
 ];
@@ -98,11 +94,10 @@ window.STUDENT_ACCOUNTS["them-11"] = [
     { stt: 36, pass: "36", sbd: "1136", username: "Lê Thùy Dương", name: "Lê Thùy Dương", className: "11cC" },
     { stt: 37, pass: "37", sbd: "1137", username: "Phạm Ngọc Hà", name: "Phạm Ngọc Hà", className: "11aA" },
     { stt: 38, pass: "38", sbd: "1138", username: "Tùng", name: "Tùng", className: "11k" },
-    { stt: 39, pass: "39", sbd: "1139", username: "Mai Anhh", name: "Phng Mai Anhh", className: "11g" },
+    { stt: 39, pass: "39", sbd: "1139", username: "NT Quỳnh", name: "NT Quỳnh", className: "11G" },
     { stt: 40, pass: "40", sbd: "1140", username: "Nguyễn Lâm", name: "Nguyễn Lâm", className: "11cC" },
     { stt: 41, pass: "41", sbd: "1141", username: "Phạm Sơn Trường", name: "Phạm Sơn Trường", className: "11cC" },
-    { stt: 42, pass: "42", sbd: "1142", username: "Gia Huy", name: "Gia Huy", className: "11cC" },
-    { stt: 43, pass: "43", sbd: "1143", username: "NT Quỳnh", name: "NT Quỳnh", className: "11G" }
+    { stt: 42, pass: "42", sbd: "1142", username: "Gia Huy", name: "Gia Huy", className: "11cC" }
 ];
 
 window.STUDENT_ACCOUNTS["them-12"] = [
@@ -112,7 +107,7 @@ window.STUDENT_ACCOUNTS["them-12"] = [
     { stt: 4, pass: "4", sbd: "1204", username: "Bạch Hải Lâm", name: "Bạch Hải Lâm", className: "12D" },
     { stt: 5, pass: "5", sbd: "1205", username: "Nghiêm Xuân Thành", name: "Nghiêm Xuân Thành", className: "12C" },
     { stt: 6, pass: "6", sbd: "1206", username: "Phạm Ngọc Huynh", name: "Phạm Ngọc Huynh", className: "12B" },
-    { stt: 7, pass: "7", sbd: "1207", username: "Trịnh thị quỳnh anh", name: "Trịnh t quỳnh anh", className: "12g" },
+    { stt: 7, pass: "7", sbd: "1207", username: "Lê Long", name: "Lê Long", className: "12e" },
     { stt: 8, pass: "8", sbd: "1208", username: "Tuấn Linh", name: "Tuấn Linh", className: "12E-GDTX" },
     { stt: 9, pass: "9", sbd: "1236", username: "Trường Vũ", name: "Trường Vũ", className: "12b" },
     { stt: 10, pass: "10", sbd: "1210", username: "Đinh Quốc Phú", name: "Đinh Quốc Phú", className: "12C" },
@@ -125,7 +120,7 @@ window.STUDENT_ACCOUNTS["them-12"] = [
     { stt: 17, pass: "17", sbd: "1217", username: "Bùi thị Khánh Huyền", name: "Bùi t Khánh Huyền", className: "12m" },
     { stt: 18, pass: "18", sbd: "1218", username: "Vũ thị ngọc mai", name: "Vũ t ngọc mai", className: "12m" },
     { stt: 19, pass: "19", sbd: "1219", username: "Tạ Đình Phong", name: "Tạ Đình Phong", className: "12e" },
-    { stt: 20, pass: "20", sbd: "1220", username: "Thúy Thu", name: "Thúy Thu", className: "12g" },
+    { stt: 20, pass: "20", sbd: "1220", username: "Đạt kd", name: "Đạt kd", className: "12ttymo" },
     { stt: 21, pass: "21", sbd: "1235", username: "Hoàng Long", name: "Hoàng Long", className: "12b" },
     { stt: 22, pass: "22", sbd: "1222", username: "Xuân Cường", name: "Xuân Cường", className: "12h" },
     { stt: 23, pass: "23", sbd: "1223", username: "Hà", name: "Hà", className: "12e" },
@@ -137,9 +132,8 @@ window.STUDENT_ACCOUNTS["them-12"] = [
     { stt: 29, pass: "29", sbd: "1229", username: "Phạm Phong", name: "Phạm Phong", className: "12b" },
     { stt: 30, pass: "30", sbd: "1230", username: "Thu Hiền", name: "Thu Hiền", className: "12c" },
     { stt: 31, pass: "31", sbd: "1231", username: "Hùng sỹ nguyễn", name: "Hùng sỹ nguyễn", className: "12m" },
-    { stt: 32, pass: "32", sbd: "1232", username: "Vũ Anh Khoa", name: "Vũ Anh Khoa", className: "12b" },
-    { stt: 33, pass: "33", sbd: "1233", username: "Lê Long", name: "Lê Long", className: "12e" },
-    { stt: 34, pass: "34", sbd: "1234", username: "Đạt kd", name: "Đạt kd", className: "12ttymo" }
+    { stt: 32, pass: "32", sbd: "1232", username: "Vũ Anh Khoa", name: "Vũ Anh Khoa", className: "12b" }
+
 ];
 
 window.STUDENT_ACCOUNTS["lop-10p"] = [
@@ -172,7 +166,7 @@ window.STUDENT_ACCOUNTS["lop-10p"] = [
     { stt: 27, pass: "27", sbd: "10p27", username: "PHAN THỊ HỒNG NHUNG", name: "PHAN THỊ HỒNG NHUNG", className: "10P" },
     { stt: 28, pass: "28", sbd: "10p28", username: "VŨ HÀ KIM OANH", name: "VŨ HÀ KIM OANH", className: "10P" },
     { stt: 29, pass: "29", sbd: "10p29", username: "NGUYỄN LÊ TUYẾT QUYÊN", name: "NGUYỄN LÊ TUYẾT QUYÊN", className: "10P" },
-    { stt: 30, pass: "30", sbd: "10p30", username: "NGUYỄN VĂN QUÝ", name: "NGUYỄN VĂN QUÝ", className: "10P" },
+    { stt: 30, pass: "30", sbd: "10p30", username: "NGUYỄN VĂN QUÝ", name: "ktktktkt", className: "10P" },
     { stt: 31, pass: "31", sbd: "10p31", username: "ĐỖ MINH SỰ", name: "ĐỖ MINH SỰ", className: "10P" },
     { stt: 32, pass: "32", sbd: "10p32", username: "SONPUTIN", name: "SONPUTIN", className: "10P" },
     { stt: 33, pass: "33", sbd: "10p33", username: "VŨ ĐỨC THỊNH", name: "VŨ ĐỨC THỊNH", className: "10P" },
@@ -188,7 +182,7 @@ window.STUDENT_ACCOUNTS["lop-10p"] = [
     { stt: 43, pass: "43", sbd: "10p43", username: "NGUYỄN PHẠM PHƯƠNG VY", name: "NGUYỄN PHẠM PHƯƠNG VY", className: "10P" },
     { stt: 44, pass: "44", sbd: "10p44", username: "PHẠM YẾN VY", name: "PHẠM YẾN VY", className: "10P" },
     { stt: 45, pass: "45", sbd: "10p45", username: "VŨ TƯỜNG VY", name: "VŨ TƯỜNG VY", className: "10P" },
-    { stt: 46, pass: "46", sbd: "10p46", username: "gì vy", name: "gì VY", className: "10P" }
+    { stt: 46, pass: "46", sbd: "10p46", username: "Tuấn Anh", name: "Tuấn Anh", className: "10P" }
 ];
 
 window.STUDENT_ACCOUNTS["lop-11a"] = [
@@ -245,7 +239,7 @@ window.STUDENT_ACCOUNTS["lop-11c"] = [
     { stt: 3, pass: "3", sbd: "11C03", username: "VŨ NGUYỆT ÁNH", name: "VŨ NGUYỆT ÁNH", className: "11C" },
     { stt: 4, pass: "4", sbd: "11C04", username: "LÊ PHONG BA", name: "LÊ PHONG BA", className: "11C" },
     { stt: 5, pass: "5", sbd: "11C05", username: "NGUYỄN VĂN CAO", name: "NGUYỄN VĂN CAO", className: "11C" },
-    { stt: 6, pass: "6", sbd: "11C06", username: "PHẠM KHẮC DUY", name: "PHẠM KHẮC DUY", className: "11C" },
+    { stt: 6, pass: "6", sbd: "11C06", username: "ktktkt", name: "ktktkt", className: "11C" },
     { stt: 7, pass: "7", sbd: "11C07", username: "LÊ THÙY DƯƠNG", name: "LÊ THÙY DƯƠNG", className: "11C" },
     { stt: 8, pass: "8", sbd: "11C08", username: "TRỊNH QUANG ĐĂNG", name: "TRỊNH QUANG ĐĂNG", className: "11C" },
     { stt: 9, pass: "9", sbd: "11C09", username: "ĐINH NGỌC HƯƠNG GIANG", name: "ĐINH NGỌC HƯƠNG GIANG", className: "11C" },

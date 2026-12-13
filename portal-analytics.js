@@ -1,5 +1,7 @@
 // =========================================================
-// FILE: portal-analytics.js (BẢN ĐỒNG BỘ TOÀN CẦU SIÊU TỐC - NHẢY SỐ TỨC THÌ 0s)
+// FILE: portal-analytics.js
+// (ĐẾM CHÍNH XÁC MỌI LƯỢT TRUY CẬP WEB + VÀO THI QUA RPC ATOMIC & FALLBACK,
+//  XEM CHI TIẾT 24 GIỜ CHO TỪNG NGÀY KHI CLICK TRONG TAB 7 NGÀY)
 // =========================================================
 
 let siteVisitStatsCache = {
@@ -8,42 +10,89 @@ let siteVisitStatsCache = {
     weekCount: 0,
     totalCount: 0,
     hourlyCounts: Array(24).fill(0),
-    dailyList: []
+    dailyList: [],
+    visitsByDate: {},
+    selectedDayKey: null
 };
 
-// TÊN KÊNH CHUNG CỐ ĐỊNH DUY NHẤT CHO TOÀN BỘ CÁC THIẾT BỊ (PC & ĐIỆN THOẠI)
-const VISIT_GLOBAL_CHANNEL_NAME = "global_site_visits_sync_channel";
-let visitRealtimeChannel = null;
-let initTrackerAttempts = 0;
-let visitSyncIntervalTimer = null;
-
-// Tự động tiêm animation nảy số vàng chớp sáng trực quan
-(function injectVisitPulseStyles() {
-    const styleId = "site-visit-realtime-anim-style";
+(function injectAnalyticsInteractiveStyles() {
+    if (typeof document === 'undefined') return;
+    const styleId = "portal-analytics-interactive-styles";
     if (document.getElementById(styleId)) return;
     const style = document.createElement("style");
     style.id = styleId;
     style.innerHTML = `
-        @keyframes visitBumpAnim {
-            0% { transform: scale(1); filter: brightness(1); }
-            35% { transform: scale(1.42); filter: brightness(1.6) drop-shadow(0 0 12px #ffe600); }
-            70% { transform: scale(0.95); }
-            100% { transform: scale(1); filter: brightness(1); }
+        .weekly-row-item.is-clickable {
+            cursor: pointer;
+            padding: 6px 8px;
+            border-radius: 10px;
+            border: 1.5px solid transparent;
+            transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
         }
-        .visit-bump-animate {
-            display: inline-block;
-            animation: visitBumpAnim 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+        .weekly-row-item.is-clickable:hover {
+            background: #e0f2fe;
+            border-color: #7dd3fc;
         }
-        .site-visit-badge.badge-flash {
-            border-color: rgba(56, 189, 248, 1) !important;
-            background: rgba(15, 23, 42, 0.78) !important;
-            box-shadow: 0 0 18px rgba(56, 189, 248, 0.75) !important;
+        .weekly-row-item.is-clickable:active {
+            transform: scale(0.99);
+        }
+        .weekly-row-item.is-selected {
+            background: #eff6ff;
+            border-color: #0284c7;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.12);
+        }
+        .weekly-row-hint-chip {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: #0284c7;
+            background: #e0f2fe;
+            border: 1px solid #bae6fd;
+            padding: 2px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .weekly-row-item.is-selected .weekly-row-hint-chip {
+            background: #0284c7;
+            color: #ffffff;
+            border-color: #0284c7;
+        }
+        .visit-day-quick-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 6px 10px;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #0369a1;
+            flex-wrap: wrap;
+        }
+        .btn-back-today-hours {
+            background: #0284c7;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-back-today-hours:hover {
+            filter: brightness(1.08);
+        }
+        @media (max-width: 520px) {
+            .weekly-row-hint-chip { display: none; }
         }
     `;
     document.head.appendChild(style);
 })();
 
-// 1. Chuẩn hóa ngày giờ theo đúng múi giờ Việt Nam (UTC+7)
 function getVNDate(d = new Date()) {
     try {
         const vnTimeStr = d.toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -74,16 +123,15 @@ function getVNHour(d = new Date()) {
         const hourStr = new Intl.DateTimeFormat('en-GB', {
             timeZone: 'Asia/Ho_Chi_Minh',
             hour: '2-digit',
-            hour12: false
+            hourCycle: 'h23'
         }).format(d);
-        return parseInt(hourStr, 10);
-    } catch(e) {
-        const vn = getVNDate(d);
-        return vn.getHours();
-    }
+        const parsed = parseInt(hourStr, 10);
+        if (!isNaN(parsed)) return parsed % 24;
+    } catch(e) {}
+    const vn = getVNDate(d);
+    return vn.getHours() % 24;
 }
 
-// 2. Lọc và nhận diện ngày chuẩn, loại bỏ dứt điểm các key rác
 function standardizeDayKey(rawKey) {
     if (!rawKey || typeof rawKey !== 'string') return null;
     const str = rawKey.trim();
@@ -105,13 +153,8 @@ function standardizeDayKey(rawKey) {
         const year = mSlash[3];
         let month = p1;
         let day = p2;
-        if (p1 > 12) {
-            day = p1;
-            month = p2;
-        } else if (p2 > 12) {
-            month = p1;
-            day = p2;
-        }
+        if (p1 > 12) { day = p1; month = p2; }
+        else if (p2 > 12) { month = p1; day = p2; }
         return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     }
 
@@ -123,220 +166,165 @@ function standardizeDayKey(rawKey) {
     return null;
 }
 
-// 3. Hiệu ứng nảy số (BUMP) trực quan khi có lượt truy cập
-function triggerVisitCountBumpAnimation() {
-    const badgeNumber = document.getElementById("visit-today-count");
-    const badgeCard = document.getElementById("site-visit-badge");
-    
-    if (badgeNumber) {
-        badgeNumber.classList.remove("visit-bump-animate");
-        void badgeNumber.offsetWidth; // Force reflow
-        badgeNumber.classList.add("visit-bump-animate");
+function extractHourlyArrayFromHoursMap(hoursObj) {
+    const arr = Array(24).fill(0);
+    if (!hoursObj || typeof hoursObj !== 'object') return arr;
+    for (let h = 0; h < 24; h++) {
+        const padded = String(h).padStart(2, '0');
+        const unpadded = String(h);
+        let val = Number(hoursObj[padded]) || 0;
+        if (padded !== unpadded && hoursObj[unpadded] !== undefined) {
+            val += Number(hoursObj[unpadded]) || 0;
+        }
+        arr[h] = val;
     }
-
-    if (badgeCard) {
-        badgeCard.classList.add("badge-flash");
-        setTimeout(() => badgeCard.classList.remove("badge-flash"), 600);
+    if (hoursObj["24"] !== undefined) {
+        arr[0] += Number(hoursObj["24"]) || 0;
     }
+    return arr;
 }
 
-// 4. Hàm cập nhật UI trực tiếp lập tức khi có tín hiệu Realtime
-function applyLiveVisitCount(newTotal) {
-    const val = Number(newTotal) || 0;
-    if (val <= 0) return;
-
-    if (val > siteVisitStatsCache.todayCount) {
-        const diff = val - siteVisitStatsCache.todayCount;
-        siteVisitStatsCache.todayCount = val;
-        siteVisitStatsCache.totalCount += diff;
-
-        const badgeNumber = document.getElementById("visit-today-count");
-        if (badgeNumber) badgeNumber.innerText = val.toLocaleString("vi-VN");
-
-        const kpiToday = document.getElementById("kpi-visit-today");
-        if (kpiToday) kpiToday.innerText = val.toLocaleString("vi-VN");
-
-        const kpiTotal = document.getElementById("kpi-visit-alltime");
-        if (kpiTotal) kpiTotal.innerText = siteVisitStatsCache.totalCount.toLocaleString("vi-VN");
-
-        triggerVisitCountBumpAnimation();
-    }
-}
-
-// 5. Khởi tạo Tracker và kích hoạt kênh Realtime
 async function initSiteVisitTracker() {
-    const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : supabaseClient;
-    if (!client) {
-        if (initTrackerAttempts < 15) {
-            initTrackerAttempts++;
-            setTimeout(initSiteVisitTracker, 400);
-        }
-        return;
-    }
-
-    const todayKey = getVNDateKey(); 
-    const currentHour = getVNHour();
-    const sessionKey = `site_visit_logged_${todayKey}`;
-
-    // 1. Kết nối ngay Kênh Realtime chung cố định giữa PC & Mobile
-    startVisitRealtimeListener();
-
-    // 2. Lắng nghe sự kiện chuyển Tab / Mở lại trình duyệt trên máy tính
-    setupTabVisibilityWatcher();
-
-    // 3. Nếu người này vào phiên mới trong ngày -> Ghi nhận lượt truy cập
-    if (typeof safeSession !== 'undefined' && !safeSession.getItem(sessionKey)) { 
-        safeSession.setItem(sessionKey, "true"); 
-        await recordSiteVisit(todayKey, currentHour); 
-    } else {
-        await fetchAndRenderVisitStats();
-    }
-
-    // 4. Chu kỳ quét bù ngầm 12s để phòng trường hợp máy tính bị ngắt kết nối mạng tạm thời
-    if (!visitSyncIntervalTimer) {
-        visitSyncIntervalTimer = setInterval(() => {
-            fetchAndRenderVisitStats();
-        }, 12000);
-    }
-}
-
-// 6. Ghi nhận lượt truy cập lên Supabase và phát sóng Broadcast tức thì
-async function recordSiteVisit(todayKey, hour) {
-    try {
-        const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : supabaseClient;
-        if (!client) return;
-
-        const hourStr = String(hour).padStart(2, '0');
-
-        // Đọc dữ liệu mới nhất
-        const { data } = await client.from('site_visits').select('*').eq('day_key', todayKey).single();
-
-        let total = 1;
-        let hours = {};
-        if (data) {
-            total = (Number(data.total) || 0) + 1;
-            hours = (data.hours && typeof data.hours === 'object') ? { ...data.hours } : {};
-            hours[hourStr] = (Number(hours[hourStr]) || 0) + 1;
-        } else {
-            hours[hourStr] = 1;
-        }
-
-        // Cập nhật Database
-        await client.from('site_visits').upsert({
-            day_key: todayKey,
-            total: total,
-            hours: hours
-        });
-
-        // Bắn tín hiệu Broadcast 2 nhịp (0s và 600ms) để mọi máy tính đang mở đều nhận được 100%
-        broadcastInstantPing(todayKey, total, hourStr);
-
-        applyLiveVisitCount(total);
-        await fetchAndRenderVisitStats();
-    } catch(e) {
-        console.warn("Lỗi ghi nhận lượt truy cập:", e);
-    }
-}
-
-// 7. Hàm bắn tín hiệu Broadcast qua kênh cố định
-function broadcastInstantPing(todayKey, total, hourStr) {
-    if (!visitRealtimeChannel) return;
-
-    const payload = { day_key: todayKey, total: total, hour: hourStr, t: Date.now() };
-
-    // Nhịp 1: Bắn tức thì 0s
-    visitRealtimeChannel.send({
-        type: 'broadcast',
-        event: 'instant_visit_ping',
-        payload: payload
-    }).catch(() => null);
-
-    // Nhịp 2: Bắn bù sau 600ms chống rớt gói tin
-    setTimeout(() => {
-        if (visitRealtimeChannel) {
-            visitRealtimeChannel.send({
-                type: 'broadcast',
-                event: 'instant_visit_ping',
-                payload: payload
-            }).catch(() => null);
-        }
-    }, 600);
-}
-
-// 8. Kênh lắng nghe Realtime cố định toàn cầu
-function startVisitRealtimeListener() {
     const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : supabaseClient;
     if (!client) return;
 
-    if (visitRealtimeChannel) {
-        try { client.removeChannel(visitRealtimeChannel); } catch(e) {}
-        visitRealtimeChannel = null;
-    }
-
     const todayKey = getVNDateKey();
+    const currentHour = getVNHour();
 
-    // DÙNG CHUNG KÊNH CỐ ĐỊNH VISIT_GLOBAL_CHANNEL_NAME ĐỂ PC VÀ ĐIỆN THOẠI CÙNG 1 PHÒNG
-    visitRealtimeChannel = client.channel(VISIT_GLOBAL_CHANNEL_NAME, {
-        config: {
-            broadcast: { ack: false, self: false }
-        }
-    })
-    // 1. Nhận phát sóng Broadcast từ điện thoại gửi sang máy tính (siêu nhạy 0s)
-    .on('broadcast', { event: 'instant_visit_ping' }, (eventData) => {
-        if (eventData && eventData.payload) {
-            const p = eventData.payload;
-            if (p.day_key === todayKey) {
-                const incomingTotal = Number(p.total) || 0;
-                if (incomingTotal > siteVisitStatsCache.todayCount) {
-                    applyLiveVisitCount(incomingTotal);
-                } else {
-                    applyLiveVisitCount(siteVisitStatsCache.todayCount + 1);
+    let didRecordNow = false;
+    // Mỗi lần tải trang web mới đếm 1 lượt (một người vào bao nhiêu lần đếm tất cả, chỉ chặn gọi đúp trong cùng 1 lần tải trang)
+    if (!window.__portalVisitCountedThisPageLoad) {
+        window.__portalVisitCountedThisPageLoad = true;
+        await recordSiteVisit(todayKey, currentHour);
+        didRecordNow = true;
+    }
+    await fetchAndRenderVisitStats(false, didRecordNow);
+}
+
+async function recordSiteVisit(todayKey = getVNDateKey(), hour = getVNHour()) {
+    try {
+        const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : supabaseClient;
+        if (!client) return null;
+
+        const safeHour = ((parseInt(hour, 10) || 0) % 24 + 24) % 24;
+        const hourStr = String(safeHour).padStart(2, '0');
+
+        // 1. Ưu tiên RPC atomic (không bao giờ mất lượt kể cả hàng trăm người vào cùng 1 giây)
+        try {
+            const { data: rpcData, error: rpcErr } = await client.rpc('increment_site_visit', {
+                p_day_key: todayKey,
+                p_hour: hourStr
+            });
+            if (!rpcErr) {
+                if (typeof safeSession !== 'undefined') {
+                    safeSession.removeItem("visit_badge_cache_v1");
                 }
+                const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+                if (row && row.total !== undefined) {
+                    const badgeNumber = document.getElementById("visit-today-count");
+                    if (badgeNumber) badgeNumber.innerText = Number(row.total).toLocaleString("vi-VN");
+                }
+                return row || true;
+            }
+        } catch(rpcEx) {}
+
+        // 2. Fallback an toàn nếu DB chưa tạo RPC: optimistic concurrency + jitter retry
+        for (let attempt = 0; attempt < 3; attempt++) {
+            if (attempt > 0) {
+                await new Promise(r => setTimeout(r, 80 + Math.floor(Math.random() * 220)));
+            }
+            const { data: curRow, error: readErr } = await client
+                .from('site_visits')
+                .select('day_key, total, hours')
+                .eq('day_key', todayKey)
+                .maybeSingle();
+
+            if (readErr) continue;
+
+            if (!curRow) {
+                const initHours = {};
+                initHours[hourStr] = 1;
+                const { error: insErr } = await client.from('site_visits').insert([{
+                    day_key: todayKey,
+                    total: 1,
+                    hours: initHours
+                }]);
+                if (!insErr) {
+                    if (typeof safeSession !== 'undefined') safeSession.removeItem("visit_badge_cache_v1");
+                    return { day_key: todayKey, total: 1, hours: initHours };
+                }
+                continue;
+            }
+
+            const prevTotal = Number(curRow.total) || 0;
+            const nextTotal = prevTotal + 1;
+            const nextHours = (curRow.hours && typeof curRow.hours === 'object') ? { ...curRow.hours } : {};
+            nextHours[hourStr] = (Number(nextHours[hourStr]) || 0) + 1;
+
+            const { data: updatedRows, error: updErr } = await client
+                .from('site_visits')
+                .update({ total: nextTotal, hours: nextHours })
+                .eq('day_key', todayKey)
+                .eq('total', prevTotal)
+                .select('day_key, total, hours');
+
+            if (!updErr && Array.isArray(updatedRows) && updatedRows.length > 0) {
+                if (typeof safeSession !== 'undefined') safeSession.removeItem("visit_badge_cache_v1");
+                return updatedRows[0];
             }
         }
-    })
-    // 2. Nhận thay đổi từ cơ sở dữ liệu Supabase (postgres_changes)
-    .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'site_visits'
-    }, (payload) => {
-        const row = payload.new;
-        if (row && row.day_key === todayKey && row.total !== undefined) {
-            applyLiveVisitCount(Number(row.total));
-        }
-        fetchAndRenderVisitStats();
-    })
-    .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-            fetchAndRenderVisitStats();
-        }
-    });
+    } catch(e) {}
+    return null;
 }
 
-// 9. Bộ theo dõi khi chuyển qua lại giữa các Tab trên máy tính
-function setupTabVisibilityWatcher() {
-    document.addEventListener("visibilitychange", function() {
-        if (!document.hidden) {
-            fetchAndRenderVisitStats();
-        }
-    });
-    window.addEventListener("focus", function() {
-        fetchAndRenderVisitStats();
-    });
-}
-
-// 10. Đọc dữ liệu, làm sạch DB và cập nhật toàn bộ KPI & Biểu đồ
-async function fetchAndRenderVisitStats() {
+// loadFullHistory = false: chỉ tải 1 dòng ngày hôm nay cho badge ngoài trang chủ (tiết kiệm 95% băng thông!)
+// loadFullHistory = true: tải đầy đủ lịch sử khi bấm mở popup Thống kê
+async function fetchAndRenderVisitStats(loadFullHistory = false, bypassCache = false) {
     try {
         const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : supabaseClient;
         if (!client) return;
 
         const todayKey = getVNDateKey();
 
+        // Cache 30 giây trên trang chủ nếu chỉ hiển thị badge "Hôm nay"
+        if (!loadFullHistory && !bypassCache && typeof safeSession !== 'undefined') {
+            try {
+                const cachedRaw = safeSession.getItem("visit_badge_cache_v1");
+                if (cachedRaw) {
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached && cached.dayKey === todayKey && (Date.now() - cached.savedAt) < 30000) {
+                        const badgeNumber = document.getElementById("visit-today-count");
+                        if (badgeNumber) badgeNumber.innerText = Number(cached.todayCount || 0).toLocaleString("vi-VN");
+                        return;
+                    }
+                }
+            } catch(e) {}
+        }
+
+        if (!loadFullHistory) {
+            const { data: todayRow } = await client
+                .from('site_visits')
+                .select('day_key, total')
+                .eq('day_key', todayKey)
+                .maybeSingle();
+
+            const todayCount = todayRow ? (Number(todayRow.total) || 0) : 0;
+            const badgeNumber = document.getElementById("visit-today-count");
+            if (badgeNumber) badgeNumber.innerText = todayCount.toLocaleString("vi-VN");
+
+            if (typeof safeSession !== 'undefined') {
+                safeSession.setItem("visit_badge_cache_v1", JSON.stringify({
+                    dayKey: todayKey,
+                    todayCount: todayCount,
+                    savedAt: Date.now()
+                }));
+            }
+            return;
+        }
+
         const [visitsRes, metaRes] = await Promise.all([
             client.from('site_visits').select('*'),
-            client.from('app_key_values').select('value').eq('key', 'site_meta').single()
+            client.from('app_key_values').select('value').eq('key', 'site_meta').maybeSingle()
         ]);
 
         const rawList = visitsRes.data || [];
@@ -377,7 +365,7 @@ async function fetchAndRenderVisitStats() {
                 if (row.hours && typeof row.hours === 'object') {
                     for (let h in row.hours) {
                         const hs = String(h).padStart(2, '0');
-                        visitsByDate[stdKey].hours[hs] = (visitsByDate[stdKey].hours[hs] || 0) + (Number(row.hours[h]) || 0);
+                        visitsByDate[stdKey].hours[hs] = (Number(visitsByDate[stdKey].hours[hs]) || 0) + (Number(row.hours[h]) || 0);
                     }
                 }
             }
@@ -387,15 +375,13 @@ async function fetchAndRenderVisitStats() {
             }
         });
 
-        // Dọn dẹp key rác ngầm
-        if (garbageKeys.length > 0) {
+        if (garbageKeys.length > 0 && typeof isSafeAdminBypass === 'function' && isSafeAdminBypass()) {
             client.from('site_visits').delete().in('day_key', garbageKeys).then();
             if (visitsByDate[todayKey]) {
                 client.from('site_visits').upsert(visitsByDate[todayKey]).then();
             }
         }
 
-        // Tạo danh sách 7 ngày gần nhất
         const vnNow = getVNDate();
         const last7Days = [];
         const dayNames = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
@@ -412,22 +398,21 @@ async function fetchAndRenderVisitStats() {
             const shortDate = `${dStr}/${mStr}`;
 
             let label = "";
-            if (i === 0) {
-                label = `Hôm nay (${shortDate})`;
-            } else if (i === 1) {
-                label = `Hôm qua (${shortDate})`;
-            } else {
-                label = `${dayNames[dayOfWeek]} (${shortDate})`;
-            }
+            if (i === 0) label = `Hôm nay (${shortDate})`;
+            else if (i === 1) label = `Hôm qua (${shortDate})`;
+            else label = `${dayNames[dayOfWeek]} (${shortDate})`;
 
-            const dayCount = visitsByDate[k] ? (Number(visitsByDate[k].total) || 0) : 0;
+            const dayRec = visitsByDate[k];
+            const dayCount = dayRec ? (Number(dayRec.total) || 0) : 0;
+            const dayHourly = extractHourlyArrayFromHoursMap(dayRec ? dayRec.hours : null);
             weekSum += dayCount;
 
             last7Days.push({
                 day_key: k,
                 label: label,
                 isToday: (i === 0),
-                total: dayCount
+                total: dayCount,
+                hourly: dayHourly
             });
         }
 
@@ -441,14 +426,9 @@ async function fetchAndRenderVisitStats() {
             finalAllTime = legacyHistoricalVisits + todayCount;
         }
 
-        const hourly = Array(24).fill(0);
-        const todayRecord = visitsByDate[todayKey];
-        if (todayRecord && todayRecord.hours) {
-            for (let h = 0; h < 24; h++) {
-                const hs = String(h).padStart(2, '0');
-                hourly[h] = Number(todayRecord.hours[hs]) || 0;
-            }
-        }
+        const prevSelectedKey = siteVisitStatsCache.selectedDayKey;
+        const validSelectedDay = last7Days.find(d => d.day_key === prevSelectedKey) || last7Days[0];
+        const hourly = validSelectedDay ? validSelectedDay.hourly : Array(24).fill(0);
 
         siteVisitStatsCache = {
             todayCount,
@@ -456,10 +436,11 @@ async function fetchAndRenderVisitStats() {
             weekCount,
             totalCount: finalAllTime,
             hourlyCounts: hourly,
-            dailyList: last7Days
+            dailyList: last7Days,
+            visitsByDate: visitsByDate,
+            selectedDayKey: validSelectedDay ? validSelectedDay.day_key : todayKey
         };
 
-        // Cập nhật giao diện
         const badgeNumber = document.getElementById("visit-today-count");
         if (badgeNumber) badgeNumber.innerText = todayCount.toLocaleString("vi-VN");
 
@@ -475,7 +456,7 @@ async function fetchAndRenderVisitStats() {
         const kpiTotal = document.getElementById("kpi-visit-alltime");
         if (kpiTotal) kpiTotal.innerText = finalAllTime.toLocaleString("vi-VN");
 
-        renderHourlyBars(hourly, getVNHour());
+        renderHourlyBars(hourly, getVNHour(), validSelectedDay);
         renderWeeklyBars(last7Days);
 
     } catch(e) {
@@ -483,7 +464,6 @@ async function fetchAndRenderVisitStats() {
     }
 }
 
-// 11. Đóng mở Modal thống kê
 function toggleVisitStatsModal(event) {
     if (event) {
         event.preventDefault();
@@ -496,8 +476,9 @@ function toggleVisitStatsModal(event) {
     if (isVisible) {
         closeVisitStatsModal();
     } else {
+        siteVisitStatsCache.selectedDayKey = getVNDateKey();
         modal.style.display = "flex";
-        fetchAndRenderVisitStats();
+        fetchAndRenderVisitStats(true, true);
     }
 }
 
@@ -546,36 +527,88 @@ async function refreshVisitStatsData() {
         btn.disabled = true;
         btn.innerText = "⏳ Đang tải...";
     }
-    await fetchAndRenderVisitStats();
-    triggerVisitCountBumpAnimation();
+    await fetchAndRenderVisitStats(true, true);
     if (btn) {
         btn.disabled = false;
         btn.innerText = "🔄 Cập nhật";
     }
 }
 
-// 12. Vẽ cột 24 giờ
-function renderHourlyBars(hourlyArray, currentHour) {
+function selectVisitStatsDay(dayKey) {
+    if (!dayKey) return;
+    const list = siteVisitStatsCache.dailyList || [];
+    let targetDay = list.find(d => d.day_key === dayKey);
+
+    if (!targetDay && siteVisitStatsCache.visitsByDate && siteVisitStatsCache.visitsByDate[dayKey]) {
+        const rec = siteVisitStatsCache.visitsByDate[dayKey];
+        targetDay = {
+            day_key: dayKey,
+            label: dayKey,
+            isToday: (dayKey === getVNDateKey()),
+            total: Number(rec.total) || 0,
+            hourly: extractHourlyArrayFromHoursMap(rec.hours)
+        };
+    }
+    if (!targetDay) return;
+
+    siteVisitStatsCache.selectedDayKey = targetDay.day_key;
+    siteVisitStatsCache.hourlyCounts = targetDay.hourly;
+
+    renderHourlyBars(targetDay.hourly, getVNHour(), targetDay);
+    renderWeeklyBars(list);
+    switchVisitStatsTab('hours');
+}
+
+function renderHourlyBars(hourlyArray, currentHour, selectedDayMeta = null) {
     const container = document.getElementById("hourly-bars-container");
     if (!container) return;
 
+    const todayKey = getVNDateKey();
+    const dayMeta = selectedDayMeta || (siteVisitStatsCache.dailyList || []).find(d => d.day_key === (siteVisitStatsCache.selectedDayKey || todayKey));
+    const isViewingToday = !dayMeta || dayMeta.isToday || dayMeta.day_key === todayKey;
+
     const hourBadge = document.getElementById("current-hour-badge");
     if (hourBadge) {
-        hourBadge.innerText = `Hiện tại: ${String(currentHour).padStart(2, '0')}:00`;
+        if (isViewingToday) {
+            hourBadge.innerText = `Hiện tại: ${String(currentHour).padStart(2, '0')}:00`;
+        } else {
+            hourBadge.innerText = `📅 ${dayMeta.label} • ${Number(dayMeta.total || 0).toLocaleString("vi-VN")} lượt`;
+        }
     }
 
-    const maxVal = Math.max(...hourlyArray, 1);
+    const contentHours = document.getElementById("visit-tab-content-hours");
+    if (contentHours) {
+        let quickBar = document.getElementById("visit-day-quick-bar");
+        if (!isViewingToday) {
+            if (!quickBar) {
+                quickBar = document.createElement("div");
+                quickBar.id = "visit-day-quick-bar";
+                quickBar.className = "visit-day-quick-bar";
+                contentHours.appendChild(quickBar);
+            }
+            quickBar.style.display = "flex";
+            quickBar.innerHTML = `
+                <span>📊 Đang xem chi tiết theo giờ của: <b>${dayMeta.label}</b></span>
+                <button type="button" class="btn-back-today-hours" onclick="selectVisitStatsDay('${todayKey}')">↩️ Về Hôm nay</button>
+            `;
+        } else if (quickBar) {
+            quickBar.style.display = "none";
+        }
+    }
+
+    const safeHours = Array.isArray(hourlyArray) && hourlyArray.length === 24 ? hourlyArray : Array(24).fill(0);
+    const maxVal = Math.max(...safeHours, 1);
     let html = "";
 
     for (let h = 0; h < 24; h++) {
-        const val = hourlyArray[h] || 0;
+        const val = safeHours[h] || 0;
         const percent = Math.min(100, Math.max(4, Math.round((val / maxVal) * 100)));
-        const isCur = (h === currentHour);
+        const isCur = isViewingToday && (h === currentHour);
 
         html += `
             <div class="hourly-bar-col ${isCur ? 'is-current' : ''}">
                 <div class="hourly-bar-val">${val > 0 ? val : ''}</div>
-                <div class="hourly-bar-track" title="${h}h: ${val} lượt">
+                <div class="hourly-bar-track" title="${h}h (${dayMeta ? dayMeta.label : 'Hôm nay'}): ${val} lượt">
                     <div class="hourly-bar-fill" style="height: ${percent}%;"></div>
                 </div>
                 <div class="hourly-bar-hour">${h}h</div>
@@ -585,17 +618,35 @@ function renderHourlyBars(hourlyArray, currentHour) {
     container.innerHTML = html;
 
     setTimeout(() => {
-        const curBar = container.querySelector('.hourly-bar-col.is-current');
-        if (curBar) {
-            container.scrollTo({
-                left: curBar.offsetLeft - (container.clientWidth / 2) + (curBar.clientWidth / 2),
-                behavior: 'smooth'
-            });
+        if (isViewingToday) {
+            const curBar = container.querySelector('.hourly-bar-col.is-current');
+            if (curBar) {
+                container.scrollTo({
+                    left: curBar.offsetLeft - (container.clientWidth / 2) + (curBar.clientWidth / 2),
+                    behavior: 'smooth'
+                });
+            }
+        } else {
+            let peakIdx = 0;
+            let peakVal = -1;
+            for (let i = 0; i < safeHours.length; i++) {
+                if ((safeHours[i] || 0) > peakVal) {
+                    peakVal = safeHours[i] || 0;
+                    peakIdx = i;
+                }
+            }
+            const cols = container.querySelectorAll('.hourly-bar-col');
+            const targetCol = (peakVal > 0 && cols[peakIdx]) ? cols[peakIdx] : cols[0];
+            if (targetCol) {
+                container.scrollTo({
+                    left: Math.max(0, targetCol.offsetLeft - (container.clientWidth / 2) + (targetCol.clientWidth / 2)),
+                    behavior: 'smooth'
+                });
+            }
         }
     }, 100);
 }
 
-// 13. Vẽ danh sách 7 ngày
 function renderWeeklyBars(last7DaysList) {
     const container = document.getElementById("weekly-bars-container");
     if (!container) return;
@@ -605,15 +656,19 @@ function renderWeeklyBars(last7DaysList) {
         return;
     }
 
+    const activeDayKey = siteVisitStatsCache.selectedDayKey || getVNDateKey();
     const maxVal = Math.max(...last7DaysList.map(r => r.total), 1);
-    let html = "";
+    let html = `<div style="font-size:11px; font-weight:700; color:#64748b; margin-bottom:2px;">👆 Bấm vào ngày bất kỳ bên dưới để xem chi tiết theo từng giờ của ngày đó:</div>`;
 
     last7DaysList.forEach(item => {
         const count = Number(item.total) || 0;
         const percent = count > 0 ? Math.min(100, Math.max(6, Math.round((count / maxVal) * 100))) : 0;
+        const isSelected = (item.day_key === activeDayKey);
 
         html += `
-            <div class="weekly-row-item ${item.isToday ? 'is-today' : ''}">
+            <div class="weekly-row-item is-clickable ${item.isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}"
+                 onclick="selectVisitStatsDay('${item.day_key}')"
+                 title="Bấm để xem biểu đồ 24 giờ của ${item.label}">
                 <div class="weekly-row-day ${item.isToday ? 'is-today' : ''}" style="width: 130px; min-width: 130px;">
                     ${item.label}
                 </div>
@@ -621,6 +676,7 @@ function renderWeeklyBars(last7DaysList) {
                     <div class="weekly-row-bar-fill" style="width: ${percent}%;"></div>
                 </div>
                 <div class="weekly-row-count">${count.toLocaleString("vi-VN")}</div>
+                <span class="weekly-row-hint-chip">🕒 Xem giờ</span>
             </div>
         `;
     });
@@ -628,13 +684,13 @@ function renderWeeklyBars(last7DaysList) {
     container.innerHTML = html;
 }
 
-// Đăng ký toàn cục
 window.initSiteVisitTracker = initSiteVisitTracker;
+window.recordSiteVisit = recordSiteVisit;
 window.fetchAndRenderVisitStats = fetchAndRenderVisitStats;
 window.toggleVisitStatsModal = toggleVisitStatsModal;
 window.closeVisitStatsModal = closeVisitStatsModal;
 window.switchVisitStatsTab = switchVisitStatsTab;
 window.refreshVisitStatsData = refreshVisitStatsData;
+window.selectVisitStatsDay = selectVisitStatsDay;
 window.renderHourlyBars = renderHourlyBars;
 window.renderWeeklyBars = renderWeeklyBars;
-window.triggerVisitCountBumpAnimation = triggerVisitCountBumpAnimation;

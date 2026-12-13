@@ -1,14 +1,22 @@
 // =========================================================
-// FILE: portal-results-regrade.js
-// CHẤM LẠI TOÀN BỘ BÀI THI (KỂ CẢ HỌC SINH ĐANG LÀM DỞ BẢN NHÁP)
+// FILE: portal-results-regrade.js (BẢN TỐI ƯU HỖ TRỢ CHẤM LẠI THEO LÔ & FILE DỰ PHÒNG)
+// ĐÃ BỔ SUNG: BẢO TOÀN NGUYÊN VẸN THÔNG TIN CHUYỂN TAB (Tab Switch & TabTimes) KHI CHẤM LẠI
 // =========================================================
 
 function closeResultModal(triggerHistoryBack = true) {
     stopAutoRefreshResult();
     if (typeof stopRealtimeSubmissionsListener === 'function') stopRealtimeSubmissionsListener();
+    if (typeof closeAllResultFloatingDropdowns === 'function') closeAllResultFloatingDropdowns();
+    if (typeof closeTableSettingsPopover === 'function') closeTableSettingsPopover();
+    if (typeof closeStudentDetailInspector === 'function') closeStudentDetailInspector();
+    if (typeof resetResultModalZoomOnClose === 'function') resetResultModalZoomOnClose();
+
     const modal = document.getElementById("result-fullscreen-modal");
     if (modal) modal.style.display = "none";
     closeRegradeModal();
+    
+    document.body.classList.remove("modal-backdrop-locked");
+    
     if (triggerHistoryBack && window.location.hash.startsWith("#bang-ket-qua")) { window.history.back(); }
 }
 
@@ -20,7 +28,7 @@ function startAutoRefreshResult() {
         if (modal && modal.style.display === "flex" && currentExamResultData.item) {
             await fetchAndRenderExamResults(currentExamResultData.item, true);
         }
-    }, 12000); 
+    }, 60000); 
 }
 
 function stopAutoRefreshResult() {
@@ -32,17 +40,21 @@ function toggleAutoRefresh(event) {
     isAutoRefreshEnabled = !isAutoRefreshEnabled;
     const btn = document.getElementById("btn-toggle-autorefresh");
     if (isAutoRefreshEnabled) {
-        if (btn) { btn.innerHTML = "🟢 Tự động: BẬT"; btn.style.color = "#38bdf8"; btn.style.borderColor = "#38bdf8"; }
+        if (btn) { btn.innerHTML = "🟢 Auto: BẬT"; btn.style.color = "#38bdf8"; btn.style.borderColor = "#38bdf8"; }
         startAutoRefreshResult();
     } else {
-        if (btn) { btn.innerHTML = "⚪ Tự động: TẮT"; btn.style.color = "#94a3b8"; btn.style.borderColor = "#64748b"; }
+        if (btn) { btn.innerHTML = "⚪ Auto: TẮT"; btn.style.color = "#94a3b8"; btn.style.borderColor = "#64748b"; }
         stopAutoRefreshResult();
     }
 }
 
 function openRegradeModal(event) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
+    if (typeof closeAllResultFloatingDropdowns === "function") closeAllResultFloatingDropdowns();
+    if (typeof closeTableSettingsPopover === "function") closeTableSettingsPopover();
+
     const dropdown = document.getElementById("regrade-inline-dropdown");
+    const btn = document.getElementById("btn-regrade-exam");
     const preview = document.getElementById("regrade-file-preview-status");
     const fileInput = document.getElementById("regrade-answer-file");
 
@@ -52,6 +64,21 @@ function openRegradeModal(event) {
     if (fileInput) fileInput.value = "";
     if (preview) { preview.style.display = "none"; preview.innerText = ""; }
     _regradeFileParsedAnswers = null; 
+    
+    if (btn) {
+        const rect = btn.getBoundingClientRect();
+        const dropW = Math.min(340, window.innerWidth - 20);
+        const rightPx = Math.max(10, Math.min(window.innerWidth - rect.right, window.innerWidth - dropW - 10));
+        dropdown.style.position = 'fixed';
+        dropdown.style.top = (rect.bottom + 8) + 'px';
+        dropdown.style.left = 'auto';
+        dropdown.style.right = rightPx + 'px';
+        dropdown.style.maxWidth = 'calc(100vw - 20px)';
+        dropdown.style.maxHeight = 'calc(100vh - 60px)';
+        dropdown.style.overflowY = 'auto';
+        dropdown.style.zIndex = '2147483002';
+    }
+
     dropdown.style.display = "block";
 }
 
@@ -70,207 +97,113 @@ async function previewRegradeFile(input) {
     }
     const file = input.files[0];
     try {
-        const text = await readFileAsTextAsync(file); const parsed = parseScriptOrJson(text);
-        if (!parsed) throw new Error("Không thể phân tích file! Vui lòng kiểm tra định dạng.");
+        const text = file.text ? await file.text() : await readFileAsTextAsync(file); 
+        const parsed = parseScriptOrJson(text);
+        if (!parsed) throw new Error("Không thể phân tích file đáp án!");
         const answersMap = parsed.answers || parsed.dapan || parsed;
         const count = Object.keys(answersMap).length;
-        if (count === 0) throw new Error("File không chứa trường answers / dapan hợp lệ!");
 
         _regradeFileParsedAnswers = parsed;
         if (preview) {
-            preview.style.display = "block"; preview.style.color = "#0369a1"; preview.style.borderColor = "#bae6fd"; preview.style.background = "#f0f9ff";
-            preview.innerHTML = `✅ Đã đọc thành công <b>${file.name}</b> (tìm thấy <b>${count}</b> câu đáp án). Bấm nút bên dưới để chấm lại!`;
+            preview.style.display = "block"; preview.style.color = "#0369a1";
+            preview.innerHTML = `✅ Đã đọc thành công <b>${file.name}</b> (${count} câu). Bấm nút bên dưới để chấm lại!`;
         }
     } catch(err) {
         _regradeFileParsedAnswers = null;
         if (preview) {
-            preview.style.display = "block"; preview.style.color = "#dc2626"; preview.style.borderColor = "#fca5a5"; preview.style.background = "#fef2f2";
-            preview.innerText = "❌ Lỗi đọc file: " + err.message;
+            preview.style.display = "block"; preview.style.color = "#dc2626";
+            preview.innerText = "❌ Lỗi: " + err.message;
         }
     }
 }
 
-// BỘ MÁY CHẤM LẠI ĐA NĂNG: TÍNH LẠI CẢ BÀI ĐÃ NỘP LẪN HỌC SINH ĐANG LÀM BÀI DỞ
+function extractPreservedLogTokens(oldDataString) {
+    if (!oldDataString) return [];
+    return String(oldDataString)
+        .split(/\s*\|\s*/)
+        .map(s => s.trim())
+        .filter(tok => tok && (
+            /^tab\s*switch\s*:/i.test(tok) ||
+            /^tabtimes\s*:/i.test(tok) ||
+            tok.includes("[THU BÀI ÉP BUỘC TỪ XA]") ||
+            /^\[Lần\s*\d+\]/i.test(tok)
+        ));
+}
+
 async function processRegradeWithAnswers() {
     const btn = document.getElementById("btn-confirm-regrade");
     const currentItem = currentExamResultData.item;
-    if (!currentItem) { alert("⚠️ Không xác định được đề thi đang xem!"); return; }
+    const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : supabaseClient;
+    if (!currentItem || !client) return;
 
     let quizId = extractQuizIdFromItem(currentItem);
-    if (!quizId) { alert("⚠️ Đề thi này không liên kết với ID quiz trên Firebase!"); return; }
-
-    btn.disabled = true; btn.innerText = "⏳ Đang nạp đề gốc & dữ liệu...";
+    btn.disabled = true; btn.innerText = "⏳ Đang nạp đề gốc...";
 
     try {
-        const qRes = await fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}.json`);
-        let quizObj = await qRes.json();
-        if (!quizObj || !quizObj.questions) { throw new Error("Không tìm thấy cấu trúc câu hỏi của đề thi trên máy chủ!"); }
+        const { data: quizObj, error: qErr } = await client.from('quizzes').select('*').eq('id', quizId).single();
+        if (qErr || !quizObj || !quizObj.questions) throw new Error("Không tìm thấy đề thi gốc!");
 
-        // Nếu Thầy có tải file đáp án mới lên, cập nhật vào đề gốc
         if (_regradeFileParsedAnswers) {
-            quizObj = mergeQuestionsAndAnswers(quizObj, _regradeFileParsedAnswers);
-            await fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}.json`, { method: 'PATCH', body: JSON.stringify({ questions: quizObj.questions }) });
+            quizObj.questions = mergeQuestionsAndAnswers({ questions: quizObj.questions }, _regradeFileParsedAnswers).questions;
+            await client.from('quizzes').update({ questions: quizObj.questions }).match({ id: quizId });
         }
 
         const newAnswerKey = {}; const letters = ["A", "B", "C", "D"];
+        const checkP4 = (q) => (typeof isPart4Question === 'function' ? isPart4Question(q) : (q.part === 4 || q.isPart4 === true || q.type === 'essay' || q.type === 'essay_answer'));
+
         quizObj.questions.forEach(q => {
-            if (q.type === "multiple_choice") {
-                if (q.correct !== undefined) { newAnswerKey[`q${q.id}`] = (typeof q.correct === 'number') ? letters[q.correct] : String(q.correct).trim().toUpperCase(); }
-            } else if (q.type === "true_false") {
-                if (q.statements) { q.statements.forEach(st => { newAnswerKey[`q${q.id}_${st.id}`] = (st.correct === true || String(st.correct).toLowerCase() === 'đúng' || String(st.correct).toLowerCase() === 'true') ? "Đúng" : "Sai"; }); }
-            } else if (q.type === "short_answer" || q.type === "essay" || q.type === "essay_answer") {
-                if (q.correctAnswer !== undefined) { newAnswerKey[`q${q.id}`] = String(q.correctAnswer).trim(); }
+            if (q.type === "multiple_choice" && !checkP4(q) && q.correct !== undefined) {
+                newAnswerKey[`q${q.id}`] = typeof q.correct === 'number' ? letters[q.correct] : String(q.correct).trim().toUpperCase();
+            } else if (q.type === "true_false" && !checkP4(q) && q.statements) {
+                q.statements.forEach(st => {
+                    newAnswerKey[`q${q.id}_${st.id}`] = (st.correct === true || String(st.correct).toLowerCase() === 'đúng') ? "Đúng" : "Sai";
+                });
+            } else {
+                const rawAns = q.correctAnswer !== undefined ? q.correctAnswer : (q.correct !== undefined ? q.correct : (q.answer !== undefined ? q.answer : ""));
+                newAnswerKey[`q${q.id}`] = String(rawAns).trim();
             }
         });
 
-        const scoringConfig = quizObj.scoringConfig || (currentItem && currentItem.scoringConfig) || { mode: 'option1' };
-
-        btn.innerText = "⏳ Đang tải toàn bộ bài nộp & bản nháp...";
-
-        // 1. Quét bài nộp chính thức ở cả /quizzes/${quizId}/submissions VÀ /exams/${code}/submissions
-        const candidateCodes = getExamCandidateCodes(quizObj.title || currentItem.title || "", quizObj.maDe || "", quizId);
-        let allSubmissionsToUpdate = [];
-
-        // Quét node chuẩn nhất
-        try {
-            const qSubRes = await fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}/submissions.json`);
-            if (qSubRes.ok) {
-                const qSubJson = await qSubRes.json();
-                if (qSubJson && typeof qSubJson === 'object') {
-                    for (let sKey in qSubJson) {
-                        if (qSubJson[sKey]) {
-                            qSubJson[sKey]._isQuizNode = true;
-                            qSubJson[sKey]._subId = sKey;
-                            allSubmissionsToUpdate.push(qSubJson[sKey]);
-                        }
-                    }
-                }
-            }
-        } catch(e) {}
-
-        // Quét thêm các node exams phụ
-        for (const code of candidateCodes) {
-            try {
-                const sRes = await fetch(`${FIREBASE_DB_URL}/exams/${code}/submissions.json`);
-                if (sRes.ok) {
-                    const sJson = await sRes.json();
-                    if (sJson && typeof sJson === 'object') {
-                        for (let subId in sJson) {
-                            let subObj = sJson[subId];
-                            if (subObj && typeof subObj === 'object') {
-                                const exists = allSubmissionsToUpdate.some(item => (item.sbd && item.sbd === subObj.sbd) || item._subId === subId);
-                                if (!exists) {
-                                    subObj._nodeCode = code;
-                                    subObj._subId = subId;
-                                    allSubmissionsToUpdate.push(subObj);
-                                }
-                            }
-                        }
-                    }
-                }
-            } catch(e) {}
+        const scoringConfig = quizObj.scoring_config || { mode: 'option1' };
+        let candidateCodes = [quizId];
+        if (typeof getExamCandidateCodes === 'function') {
+            candidateCodes = getExamCandidateCodes(quizObj.title || currentItem.title, quizObj.made || currentItem.made, quizId);
         }
 
-        // 2. Quét cả các bản nháp của HỌC SINH ĐANG LÀM BÀI DỞ DANG (/live_drafts)
-        let liveDraftsToRegrade = [];
-        try {
-            const draftsRes = await fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}/live_drafts.json`);
-            if (draftsRes.ok) {
-                const draftsJson = await draftsRes.json();
-                if (draftsJson && typeof draftsJson === 'object') {
-                    for (let dKey in draftsJson) {
-                        if (draftsJson[dKey] && draftsJson[dKey].userAnswers) {
-                            draftsJson[dKey]._draftKey = dKey;
-                            liveDraftsToRegrade.push(draftsJson[dKey]);
-                        }
-                    }
-                }
-            }
-        } catch(e) {}
+        btn.innerText = "⏳ Đang chấm lại...";
+        const { data: subs } = await client
+            .from('submissions')
+            .select('id, user_answers, data_string')
+            .in('quiz_id', candidateCodes);
 
-        if (allSubmissionsToUpdate.length === 0 && liveDraftsToRegrade.length === 0) {
-            alert("ℹ️ Đã cập nhật đáp án vào đề thi thành công! Chưa có bài làm hoặc bản nháp nào của học sinh cần chấm lại.");
-            closeRegradeModal(); btn.disabled = false; btn.innerText = "🚀 Chấm lại ngay";
-            await refreshCurrentExamResults(); return;
-        }
-
-        btn.innerText = `⏳ Đang chấm lại ${allSubmissionsToUpdate.length} bài nộp & ${liveDraftsToRegrade.length} em đang làm...`;
         let updatedCount = 0;
 
-        // CHẤM LẠI CÁC BÀI ĐÃ NỘP CHÍNH THỨC
-        const regradeSubmissionTasks = allSubmissionsToUpdate.map(async (sub) => {
-            const userAnswersMap = {};
-            if (sub.dataString) {
-                const parts = sub.dataString.split(/\s*\|\s*/);
-                parts.forEach(part => {
-                    let m = part.match(/^(\d+)([a-zA-Z]?)\s*-\s*(.*?)\s*\[(?:ĐÚNG|SAI.*?)]$/i);
-                    if (m) {
-                        let qNum = m[1]; let subPart = m[2]; let ansVal = m[3].trim();
-                        if (subPart) { userAnswersMap[`q${qNum}_${subPart}`] = ansVal; } else { userAnswersMap[`q${qNum}`] = ansVal; }
-                    }
-                });
-            }
-            if (sub.userAnswers && typeof sub.userAnswers === 'object') { Object.assign(userAnswersMap, sub.userAnswers); }
-
-            const scoreRes = calculateExamScoreWithConfig(quizObj.questions, userAnswersMap, newAnswerKey, scoringConfig);
-            const { correctCount, wrongCount, totalRawScore, maxTotalScore, finalScore, maxScale, dataDetails } = scoreRes;
-            const originalTab = parseInt(sub.tabSwitchCount, 10) || extractTabCountFromDataString(sub.dataString) || 0;
-            dataDetails.push(`Tab Switch: ${originalTab}`);
-
-            const patchPayload = {
-                score10: finalScore,
-                rawScore: Math.round(totalRawScore * 100) / 100,
-                maxScale: maxScale,
-                correctCount: correctCount,
-                wrongCount: wrongCount,
-                dataString: dataDetails.join(" | "),
-                calcMetrics: { ...(sub.calcMetrics || {}), correctCount, wrongCount, score10Scale: finalScore, maxScale },
-                regradedAt: Date.now()
-            };
-
-            const writePromises = [];
-            writePromises.push(fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}/submissions/${sub._subId}.json`, {
-                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patchPayload)
-            }));
-
-            if (sub._nodeCode) {
-                writePromises.push(fetch(`${FIREBASE_DB_URL}/exams/${sub._nodeCode}/submissions/${sub._subId}.json`, {
-                    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patchPayload)
+        if (Array.isArray(subs) && subs.length > 0) {
+            const batchSize = 10;
+            for (let i = 0; i < subs.length; i += batchSize) {
+                const batch = subs.slice(i, i + batchSize);
+                await Promise.all(batch.map(async (sub) => {
+                    const userAns = sub.user_answers || {};
+                    const scoreRes = calculateExamScoreWithConfig(quizObj.questions, userAns, newAnswerKey, scoringConfig);
+                    const preservedLogs = extractPreservedLogTokens(sub.data_string);
+                    const finalDetails = [...scoreRes.dataDetails, ...preservedLogs];
+                    const { error: upErr } = await client.from('submissions').update({
+                        score10: scoreRes.finalScore,
+                        raw_score: scoreRes.totalRawScore,
+                        correct_count: scoreRes.correctCount,
+                        wrong_count: scoreRes.wrongCount,
+                        data_string: finalDetails.join(" | ")
+                    }).match({ id: sub.id });
+                    if (!upErr) updatedCount++;
                 }));
             }
+        }
 
-            try {
-                await Promise.all(writePromises);
-                updatedCount++;
-            } catch(e) {}
-        });
-
-        // CHẤM LẠI CHO CẢ HỌC SINH ĐANG LÀM BÀI DỞ DANG (CẬP NHẬT TRỰC TIẾP VÀO LIVE_DRAFT)
-        const regradeDraftTasks = liveDraftsToRegrade.map(async (draft) => {
-            const draftAnswers = draft.userAnswers || {};
-            const draftScore = calculateExamScoreWithConfig(quizObj.questions, draftAnswers, newAnswerKey, scoringConfig);
-
-            const patchDraft = {
-                temporaryScore10: draftScore.finalScore,
-                temporaryCorrect: draftScore.correctCount,
-                regradedAt: Date.now()
-            };
-
-            try {
-                await fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}/live_drafts/${draft._draftKey}.json`, {
-                    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patchDraft)
-                });
-                updatedCount++;
-            } catch(e) {}
-        });
-
-        await Promise.all([...regradeSubmissionTasks, ...regradeDraftTasks]);
-        
-        alert(`🎉 CHẤM LẠI THÀNH CÔNG!\n\n- Đã cập nhật đáp án và biểu điểm chuẩn xác.\n- Đã tính lại và đồng bộ thành công cho ${updatedCount} lượt bài làm (bao gồm cả các em đã nộp bài và các em đang làm bài dở).`);
+        alert(`🎉 CHẤM LẠI THÀNH CÔNG!\nĐã tính lại điểm chính xác cho ${updatedCount} bài làm (đã bảo toàn nguyên vẹn log chuyển tab).`);
         closeRegradeModal(); 
         await refreshCurrentExamResults();
     } catch(err) {
-        alert("❌ Lỗi trong quá trình chấm lại: " + err.message);
+        alert("❌ Lỗi: " + err.message);
     } finally { 
         btn.disabled = false; btn.innerText = "🚀 Chấm lại ngay"; 
     }
@@ -278,98 +211,158 @@ async function processRegradeWithAnswers() {
 
 function triggerUploadBackupJson(event) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
-    const fileInput = document.getElementById("input-upload-backup-json");
-    if (fileInput) { fileInput.value = ""; fileInput.click(); }
+    const input = document.getElementById("input-upload-backup-json");
+    if (!input) {
+        alert("⚠️ Không tìm thấy ô tải tệp!");
+        return;
+    }
+    input.value = "";
+    input.click();
 }
 
-function readFileTextInternalAsync(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = e => resolve(e.target.result);
-        reader.onerror = err => reject(err);
-        reader.readAsText(file);
-    });
-}
+async function handleBackupJsonFileInput(input) {
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : supabaseClient;
+    if (!client) {
+        alert("❌ Chưa thể kết nối cơ sở dữ liệu Supabase!");
+        return;
+    }
 
-async function handleBackupJsonFileInput(inputEl) {
-    if (!inputEl.files || inputEl.files.length === 0) return;
-    const file = inputEl.files[0];
+    const currentItem = currentExamResultData.item;
+    let targetQuizId = currentItem ? (extractQuizIdFromItem(currentItem) || currentItem.id) : "";
 
     const btn = document.getElementById("btn-upload-json-backup");
-    let oldBtnText = "📥 Upload JSON nộp sót";
     if (btn) {
-        oldBtnText = btn.innerHTML;
-        btn.innerHTML = "⏳ Đang nạp...";
-        btn.style.opacity = "0.7";
-        btn.style.pointerEvents = "none";
+        btn.disabled = true;
+        btn.innerText = "⏳ Đang nạp...";
     }
 
     try {
-        const fileContent = await readFileTextInternalAsync(file);
-        let payload = null;
-        try {
-            payload = JSON.parse(fileContent);
-        } catch (jsonErr) {
-            throw new Error("File được chọn không đúng định dạng JSON hợp lệ!");
+        const text = file.text ? await file.text() : await readFileAsTextAsync(file);
+        let parsed = parseScriptOrJson(text);
+        if (!parsed) throw new Error("Tệp chọn không đúng định dạng JSON chuẩn!");
+
+        const itemsToProcess = Array.isArray(parsed) ? parsed : [parsed];
+        let successCount = 0;
+
+        for (let idx = 0; idx < itemsToProcess.length; idx++) {
+            const data = itemsToProcess[idx];
+            if (!data || typeof data !== 'object') continue;
+
+            const effectiveQuizId = targetQuizId || data.quiz_id || data.quizId || "exam";
+            const sbdClean = String(data.sbd || data.studentId || "user").replace(/[^a-zA-Z0-9]/g, '_');
+            
+            const hasValidSubId = (data.id && String(data.id).startsWith("sub_"));
+            const uniqueSubId = hasValidSubId ? data.id : `sub_${effectiveQuizId}_${sbdClean}_${Date.now()}_${idx}`;
+            
+            const studentName = data.student_name || data.studentName || data.name || "Học sinh";
+            const className = data.class_name || data.className || data.studentClass || "Lớp";
+            const currentCat = data.category_id || data.categoryId || currentExamResultData.categoryId || "them-11";
+            const examTitle = (currentItem && currentItem.title) || data.exam_title || data.examTitle || "Đề thi";
+            const userAnswers = data.user_answers || data.userAnswers || {};
+
+            let score10 = (data.score10 !== undefined && data.score10 !== null) ? parseFloat(data.score10) : null;
+            let rawScore = (data.raw_score !== undefined || data.rawScore !== undefined) ? parseFloat(data.raw_score || data.rawScore) : null;
+            let maxScale = parseFloat(data.max_scale || data.maxScale) || 10.0;
+            let correctCount = (data.correct_count !== undefined || data.correctCount !== undefined) ? parseInt(data.correct_count || data.correctCount, 10) : null;
+            let wrongCount = (data.wrong_count !== undefined || data.wrongCount !== undefined) ? parseInt(data.wrong_count || data.wrongCount, 10) : null;
+            let dataString = data.data_string || data.dataString || "";
+
+            if ((score10 === null || isNaN(score10)) && Object.keys(userAnswers).length > 0) {
+                try {
+                    const { data: quizObj } = await client.from('quizzes').select('*').eq('id', effectiveQuizId).single();
+                    if (quizObj && Array.isArray(quizObj.questions)) {
+                        const answerKey = {};
+                        const letters = ["A", "B", "C", "D"];
+                        quizObj.questions.forEach(q => {
+                            if (q.type === "multiple_choice" && q.correct !== undefined) {
+                                answerKey[`q${q.id}`] = typeof q.correct === 'number' ? letters[q.correct] : String(q.correct).trim().toUpperCase();
+                            } else if (q.type === "true_false" && q.statements) {
+                                q.statements.forEach(st => {
+                                    answerKey[`q${q.id}_${st.id}`] = (st.correct === true || String(st.correct).toLowerCase() === 'đúng') ? "Đúng" : "Sai";
+                                });
+                            } else if (q.correctAnswer !== undefined) {
+                                answerKey[`q${q.id}`] = String(q.correctAnswer).trim();
+                            }
+                        });
+                        const scoreRes = calculateExamScoreWithConfig(quizObj.questions, userAnswers, answerKey, quizObj.scoring_config || { mode: 'option1' });
+                        score10 = scoreRes.finalScore;
+                        rawScore = scoreRes.totalRawScore;
+                        maxScale = scoreRes.maxScale;
+                        correctCount = scoreRes.correctCount;
+                        wrongCount = scoreRes.wrongCount;
+                        const preservedLogs = extractPreservedLogTokens(dataString);
+                        dataString = [...scoreRes.dataDetails, ...preservedLogs, "[TỰ ĐỘNG CHẤM TỪ BẢN LƯU NHÁP]"].join(" | ");
+                    }
+                } catch(calcErr) {
+                    console.warn("Không thể tính điểm tự động:", calcErr);
+                }
+            }
+
+            if (score10 === null || isNaN(score10)) score10 = 0;
+            if (rawScore === null || isNaN(rawScore)) rawScore = 0;
+            if (correctCount === null || isNaN(correctCount)) correctCount = 0;
+            if (wrongCount === null || isNaN(wrongCount)) wrongCount = 0;
+            if (!dataString) dataString = "[NỘP BỔ SUNG TỪ FILE JSON]";
+
+            const payloadRow = {
+                id: uniqueSubId,
+                quiz_id: effectiveQuizId,
+                sbd: sbdClean,
+                student_name: studentName,
+                class_name: className,
+                score10: score10,
+                raw_score: rawScore,
+                max_scale: maxScale,
+                correct_count: correctCount,
+                wrong_count: wrongCount,
+                completion_time: data.completion_time || data.completionTime || "Nộp bổ sung JSON",
+                spent_mins: parseInt(data.spent_mins || data.spentMins, 10) || 0,
+                tab_switch_count: String(data.tab_switch_count || data.tabSwitchCount || "0 lần"),
+                data_string: dataString,
+                user_answers: userAnswers,
+                category_id: currentCat,
+                is_free: !!(data.is_free || data.isFree),
+                ma_de: data.ma_de || data.maDe || "101",
+                exam_title: examTitle,
+                created_at: data.createdAt ? new Date(data.createdAt).toISOString() : new Date().toISOString()
+            };
+
+            const { error: upsertErr } = await client.from('submissions').upsert(payloadRow, { onConflict: 'id' });
+            if (upsertErr) throw upsertErr;
+
+            client.from('live_drafts').delete().match({ quiz_id: effectiveQuizId, sbd: sbdClean }).then();
+            client.from('active_sessions').delete().match({ quiz_id: effectiveQuizId, sbd: sbdClean }).then();
+
+            successCount++;
         }
 
-        if (!payload || typeof payload !== 'object') {
-            throw new Error("Nội dung file JSON trống hoặc không hợp lệ!");
+        if (successCount > 0) {
+            alert(`🎉 NẠP THÀNH CÔNG ${successCount} BÀI THI TỪ FILE JSON!\n\nDữ liệu đã được lưu thành một lần thi riêng biệt lên máy chủ.`);
+            await refreshCurrentExamResults();
+        } else {
+            alert("⚠️ Không tìm thấy bài làm hợp lệ trong file JSON!");
         }
 
-        const studentName = payload.studentName || payload.name || "Học sinh";
-        const studentId = payload.studentId || payload.sbd || "---";
-        const studentClass = payload.studentClass || payload.className || "Tự do";
-
-        const currentItem = currentExamResultData.item;
-        const currentQuizId = (currentItem && extractQuizIdFromItem(currentItem)) || payload.quizId || "exam";
-        const cleanSbd = (studentId || "user").replace(/[^a-zA-Z0-9]/g, '_');
-
-        payload.createdAt = payload.createdAt || Date.now();
-        payload.timestamp = payload.timestamp || formatDateTimeFull(payload.createdAt);
-        payload.studentName = studentName;
-        payload.studentId = studentId;
-        payload.sbd = studentId;
-        payload.studentClass = studentClass;
-        payload.className = studentClass;
-        payload.categoryId = payload.categoryId || payload.cat || currentExamResultData.categoryId || "them-11";
-        payload.cat = payload.categoryId;
-        payload.quizId = currentQuizId;
-
-        // Lưu đồng bộ vào cả 2 node chính trên Firebase
-        await Promise.all([
-            fetch(`${FIREBASE_DB_URL}/quizzes/${currentQuizId}/submissions/${cleanSbd}.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            }),
-            fetch(`${FIREBASE_DB_URL}/exams/${currentQuizId}/submissions/${cleanSbd}.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            })
-        ]);
-
-        alert(`🎉 NẠP BÀI THÀNH CÔNG!\n\n- Thí sinh: ${studentName}\n- SBD: ${studentId} | Lớp: ${studentClass}\n- Điểm: ${payload.score10 ?? '---'}đ\n\nBài thi đã được ghi nhận ngay vào bảng kết quả!`);
-        await refreshCurrentExamResults();
-
-    } catch (err) {
-        alert("❌ Lỗi khi nạp bài JSON: " + err.message);
+    } catch(err) {
+        alert("❌ Lỗi nạp bài thi từ file JSON: " + err.message);
     } finally {
+        input.value = "";
         if (btn) {
-            btn.innerHTML = oldBtnText;
-            btn.style.opacity = "1";
-            btn.style.pointerEvents = "auto";
+            btn.disabled = false;
+            btn.innerText = "📥 Nạp JSON";
         }
-        inputEl.value = "";
     }
 }
 
-window.addEventListener("popstate", function(event) {
-    const resModal = document.getElementById("result-fullscreen-modal");
-    if (!resModal || resModal.style.display !== "flex") return;
-    const hash = window.location.hash;
-    if (hash === "#bang-ket-qua/thong-ke") showDetailedStatsUI(); 
-    else if (hash === "#bang-ket-qua") showMainResultTableUI(); 
-    else closeResultModal(false);
-});
+window.closeResultModal = closeResultModal;
+window.startAutoRefreshResult = startAutoRefreshResult;
+window.stopAutoRefreshResult = stopAutoRefreshResult;
+window.toggleAutoRefresh = toggleAutoRefresh;
+window.openRegradeModal = openRegradeModal;
+window.closeRegradeModal = closeRegradeModal;
+window.previewRegradeFile = previewRegradeFile;
+window.processRegradeWithAnswers = processRegradeWithAnswers;
+window.triggerUploadBackupJson = triggerUploadBackupJson;
+window.handleBackupJsonFileInput = handleBackupJsonFileInput;

@@ -1,6 +1,7 @@
 // =========================================================
 // FILE: exam-export.js
 // QUẢN LÝ DỰ PHÒNG BÀI LÀM: TẢI FILE JSON TRỰC TIẾP & BẢO LƯU 100%
+// ĐÃ FIX: TỰ ĐỘNG DỊCH KẾT QUẢ ĐÁP ÁN UI (BỊ TRỘN) VỀ BẢN GỐC KHI EXPORT JSON
 // =========================================================
 
 function getPendingOrLiveSubmissionPayload() {
@@ -8,7 +9,7 @@ function getPendingOrLiveSubmissionPayload() {
         return pendingSubmissionPayload;
     }
     const urlParams = new URLSearchParams(window.location.search);
-    const quizId = urlParams.get('id') || "exam";
+    const quizId = urlParams.get('id') || (typeof examData !== 'undefined' && examData && examData.id) || "exam";
 
     try {
         const rawBackup = safeLocal.getItem(`exam_completed_backup_${quizId}`);
@@ -25,13 +26,21 @@ function getPendingOrLiveSubmissionPayload() {
     const sName = document.getElementById("student-name")?.value.trim() || safeLocal.getItem("saved_student_name") || "Thí sinh";
     const sClass = document.getElementById("student-class")?.value.trim() || safeLocal.getItem("saved_student_class") || "Lớp";
 
+    const uiAnswers = (window.SECURE_VAULT && window.SECURE_VAULT.userAnswers) || {};
+    let origAnswers = uiAnswers;
+
+    // PHIÊN DỊCH VỀ BẢN GỐC NẾU CÓ DỮ LIỆU ĐỀ GỐC
+    if (typeof translateUserAnswersToOriginal === 'function' && typeof examData !== 'undefined' && examData && examData.questions && window.ORIGINAL_EXAM_DATA) {
+        origAnswers = translateUserAnswersToOriginal(uiAnswers, examData.questions);
+    }
+
     return {
         sbd: sId,
         studentId: sId,
         studentName: sName,
         className: sClass,
         studentClass: sClass,
-        userAnswers: (window.SECURE_VAULT && window.SECURE_VAULT.userAnswers) || {},
+        userAnswers: origAnswers,
         quizId: quizId,
         maDe: typeof getMaDe === 'function' ? getMaDe() : "101",
         examTitle: typeof EXAM_NAME !== 'undefined' ? EXAM_NAME : "Đề thi",
@@ -43,7 +52,7 @@ function getPendingOrLiveSubmissionPayload() {
 function generateSubmissionChecksum(payload) {
     try {
         const sId = String(payload.studentId || payload.sbd || "");
-        const sName = String(payload.studentName || "");
+        const sName = String(payload.studentName || payload.student_name || "");
         const sScore = String(payload.score10 !== undefined ? payload.score10 : "");
         const rawKey = `${sId}_${sName}_${sScore}_OBAHOAN_SECURE_2026`;
         
@@ -70,9 +79,24 @@ function executeBrowserFileDownload(blob, fileName) {
     setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-// NÚT LUÔN LUÔN CÓ MẶT Ở TRÊN CÙNG: BẤM VÀO LÀ TẢI FILE NGAY LẬP TỨC
-function downloadCompletedOrDraftSubmission() {
-    const payload = getPendingOrLiveSubmissionPayload();
+// NÚT LUÔN CÓ MẶT TRÊN CÙNG: BẤM VÀO LÀ TẢI FILE NGAY LẬP TỨC
+async function downloadCompletedOrDraftSubmission() {
+    let payload = getPendingOrLiveSubmissionPayload();
+
+    // Nếu localStorage không thấy, thử đọc từ IndexedDB
+    if (!payload && typeof examIndexedDB !== 'undefined') {
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const quizId = urlParams.get('id') || "exam";
+            const sbd = document.getElementById("student-id")?.value.trim() || safeLocal.getItem("saved_student_sbd") || "";
+            const backupId = `${quizId}_${sbd}`;
+            const idbItem = await examIndexedDB.getItem('pending_submissions', backupId);
+            if (idbItem && idbItem.payload) {
+                payload = idbItem.payload;
+            }
+        } catch(e) {}
+    }
+
     if (!payload) {
         alert("⚠️ Không tìm thấy bài làm trên máy này!");
         return;
@@ -87,7 +111,7 @@ function downloadCompletedOrDraftSubmission() {
     const jsonStr = JSON.stringify(securedPayload, null, 2);
     const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
     const sId = (payload.studentId || payload.sbd || "sbd").replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]/g, '_');
-    const sName = (payload.studentName || "hocsinh").replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]/g, '_');
+    const sName = (payload.studentName || payload.student_name || "hocsinh").replace(/[^a-zA-Z0-9_\u00C0-\u024F\u1E00-\u1EFF]/g, '_');
     const fileName = `BaiLam_${sId}_${sName}.json`;
 
     executeBrowserFileDownload(blob, fileName);

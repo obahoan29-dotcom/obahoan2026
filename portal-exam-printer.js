@@ -1,5 +1,5 @@
 // =========================================================
-// FILE: portal-exam-printer.js
+// FILE: portal-exam-printer.js (BẢN SUPABASE HOÀN CHỈNH)
 // BỘ MÁY XUẤT ĐỀ THI CHUẨN ĐẸP (PDF VÀ WORD) ĐẦY ĐỦ CÂU HỎI VÀ HÌNH VẼ
 // =========================================================
 
@@ -39,10 +39,10 @@ function getEffectiveImageUrlForExport(q, imageMap) {
 async function fetchFullExamData(quizId) {
     if (!quizId) return null;
     try {
-        const res = await fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}.json`);
-        if (res.ok) {
-            const data = await res.json();
-            if (data && data.questions) return data;
+        const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : supabaseClient;
+        if (client) {
+            const { data, error } = await client.from('quizzes').select('*').eq('id', quizId).single();
+            if (!error && data && data.questions) return data;
         }
     } catch(e) {}
     if (typeof examData !== 'undefined' && examData && examData.questions) {
@@ -80,8 +80,8 @@ async function handleExportExamAction(categoryId, itemId, format, includeKey, ev
         }
 
         const title = data.title || (targetItem ? targetItem.title : "ĐỀ THI TRẮC NGHIỆM");
-        const maDe = data.maDe || "101";
-        const timeLimit = data.timeLimitMinutes || (targetItem ? targetItem.timeLimitMinutes : 90) || 90;
+        const maDe = data.maDe || data.made || "101";
+        const timeLimit = data.time_limit_minutes || data.timeLimitMinutes || (targetItem ? targetItem.timeLimitMinutes : 90) || 90;
 
         if (format === 'pdf') {
             exportExamToPDF(data, title, maDe, timeLimit, includeKey);
@@ -97,14 +97,27 @@ function buildExamDocumentHtml(data, examTitle, maDe, timeLimit, includeKey, isF
     const questions = data.questions || [];
     const images = data.images || {};
 
-    const p1List = questions.filter(q => q.type === "multiple_choice");
-    const p2List = questions.filter(q => q.type === "true_false");
-    const p3List = questions.filter(q => q.type === "short_answer");
-    const p4List = questions.filter(q => q.type === "essay" || q.type === "essay_answer");
+    const checkIsP4 = (q) => {
+        if (!q) return false;
+        const ep = parseInt(q.part, 10);
+        if (ep >= 1 && ep <= 4) return ep === 4;
+        if (q.isPart4 === true) return true;
+        if (q.isPart4 === false) return false;
+        if (q.type === "essay" || q.type === "essay_answer" || q.type === "part4") return true;
+        if (q.type === "multiple_choice" || q.type === "true_false") return false;
+        const txt = String(q.question || "").toUpperCase();
+        return txt.includes("PHẦN IV") || txt.includes("PHAN IV") || txt.includes("PHẦN 4") || txt.includes("PHAN 4");
+    };
+
+    const p1List = questions.filter(q => q.type === "multiple_choice" && !checkIsP4(q));
+    const p2List = questions.filter(q => q.type === "true_false" && !checkIsP4(q));
+    const p3List = questions.filter(q => q.type === "short_answer" && !checkIsP4(q));
+    const p4List = questions.filter(q => checkIsP4(q));
 
     let questionGlobalIdx = 1;
     let htmlContent = "";
 
+    // PHẦN 1
     if (p1List.length > 0) {
         htmlContent += `
         <div class="part-header-box">
@@ -138,7 +151,7 @@ function buildExamDocumentHtml(data, examTitle, maDe, timeLimit, includeKey, isF
             htmlContent += `
             <div class="doc-question-card">
                 <div class="doc-q-title">
-                    <b>Câu ${questionGlobalIdx}.</b> ${q.question}
+                    <b>Câu ${questionGlobalIdx}.</b> ${typeof formatQuestionText === 'function' ? formatQuestionText(q.question) : q.question}
                 </div>
                 ${imgHtml}
                 <div class="doc-options-wrapper ${optLayoutClass}">
@@ -150,6 +163,7 @@ function buildExamDocumentHtml(data, examTitle, maDe, timeLimit, includeKey, isF
         });
     }
 
+    // PHẦN 2
     if (p2List.length > 0) {
         htmlContent += `
         <div class="part-header-box">
@@ -183,7 +197,7 @@ function buildExamDocumentHtml(data, examTitle, maDe, timeLimit, includeKey, isF
             htmlContent += `
             <div class="doc-question-card">
                 <div class="doc-q-title">
-                    <b>Câu ${questionGlobalIdx}.</b> ${q.question}
+                    <b>Câu ${questionGlobalIdx}.</b> ${typeof formatQuestionText === 'function' ? formatQuestionText(q.question) : q.question}
                 </div>
                 ${imgHtml}
                 <div class="doc-statements-list">
@@ -195,6 +209,7 @@ function buildExamDocumentHtml(data, examTitle, maDe, timeLimit, includeKey, isF
         });
     }
 
+    // PHẦN 3
     if (p3List.length > 0) {
         htmlContent += `
         <div class="part-header-box">
@@ -219,7 +234,7 @@ function buildExamDocumentHtml(data, examTitle, maDe, timeLimit, includeKey, isF
             htmlContent += `
             <div class="doc-question-card">
                 <div class="doc-q-title">
-                    <b>Câu ${questionGlobalIdx}.</b> ${q.question}
+                    <b>Câu ${questionGlobalIdx}.</b> ${typeof formatQuestionText === 'function' ? formatQuestionText(q.question) : q.question}
                 </div>
                 ${imgHtml}
                 ${answerBoxHtml}
@@ -229,6 +244,7 @@ function buildExamDocumentHtml(data, examTitle, maDe, timeLimit, includeKey, isF
         });
     }
 
+    // PHẦN 4
     if (p4List.length > 0) {
         htmlContent += `
         <div class="part-header-box">
@@ -253,7 +269,7 @@ function buildExamDocumentHtml(data, examTitle, maDe, timeLimit, includeKey, isF
             htmlContent += `
             <div class="doc-question-card">
                 <div class="doc-q-title">
-                    <b>Câu ${questionGlobalIdx}.</b> ${q.question}
+                    <b>Câu ${questionGlobalIdx}.</b> ${typeof formatQuestionText === 'function' ? formatQuestionText(q.question) : q.question}
                 </div>
                 ${imgHtml}
                 ${answerBoxHtml}
@@ -263,6 +279,7 @@ function buildExamDocumentHtml(data, examTitle, maDe, timeLimit, includeKey, isF
         });
     }
 
+    // BẢNG ĐÁP ÁN TỔNG HỢP (NẾU CHỌN KÈM ĐÁP ÁN)
     let summaryKeyTableHtml = "";
     if (includeKey) {
         let cellsP1 = "";

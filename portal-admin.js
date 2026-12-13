@@ -1,33 +1,165 @@
 // =========================================================
-// FILE: portal-admin.js
-// CÁC THAO TÁC CỦA ADMIN: ĐĂNG ĐỀ, TẢI DRIVE, ĐỔI THỜI GIAN, SẮP XẾP
+// FILE: portal-admin.js (BẢN FIX TRIỆT ĐỂ: BẢO LƯU ĐÁP ÁN, PHÂN LOẠI CHUẨN 4 PHẦN,
+// ĐỒNG BỘ ẢNH KHI UPLOAD & NHÂN BẢN ĐỘC LẬP 100% BẢO LƯU MỌI CẤU HÌNH SANG LỚP KHÁC)
 // =========================================================
 
 let currentEditingTimeQuizId = null;
+let currentEditingTimeItemId = null;
+let currentEditingTimeCategoryId = null;
 let currentEditingTimeMode = null;
+
+function getPortalAdminClient() {
+    if (typeof getSupabaseClient === 'function') {
+        const c = getSupabaseClient();
+        if (c) return c;
+    }
+    return (typeof supabaseClient !== 'undefined') ? supabaseClient : null;
+}
+
+function clearLocalExamQuizCache(quizId) {
+    if (!quizId) return;
+    try {
+        localStorage.removeItem(`exam_quiz_cache_${quizId}`);
+    } catch (e) {}
+}
+
+function resolveQuizIdFromCardItem(itemId, explicitQuizId = null) {
+    if (explicitQuizId && String(explicitQuizId).trim() !== "") return String(explicitQuizId).trim();
+    try {
+        if (typeof PORTAL_DATA !== "undefined" && PORTAL_DATA) {
+            for (const catKey in PORTAL_DATA) {
+                const list = PORTAL_DATA[catKey];
+                if (Array.isArray(list)) {
+                    const found = list.find(x => x && String(x.id) === String(itemId));
+                    if (found) {
+                        const extracted = (typeof extractQuizIdFromItem === "function") ? extractQuizIdFromItem(found) : null;
+                        if (extracted) return extracted;
+                    }
+                }
+            }
+        }
+    } catch (e) {}
+    return String(itemId || "");
+}
+
+function updateRedirectUIElements() {
+    const toggle = document.getElementById("admin-redirect-toggle");
+    const statusTxt = document.getElementById("admin-redirect-status-txt");
+    const urlInput = document.getElementById("admin-redirect-url-input");
+
+    const isEnabled = Boolean(SITE_REDIRECT_CONFIG && SITE_REDIRECT_CONFIG.enabled);
+    if (toggle) toggle.checked = isEnabled;
+    if (statusTxt) {
+        statusTxt.innerText = isEnabled ? "BẬT (Đang chuyển hướng)" : "TẮT (Để im web này)";
+        statusTxt.style.color = isEnabled ? "#dc2626" : "#64748b";
+    }
+    if (urlInput) {
+        urlInput.value = (SITE_REDIRECT_CONFIG && SITE_REDIRECT_CONFIG.targetUrl) || DEFAULT_BACKUP_WEB_URL;
+    }
+}
+
+async function handleSiteRedirectToggle(isChecked) {
+    const urlInput = document.getElementById("admin-redirect-url-input");
+    const targetUrl = (urlInput && urlInput.value.trim()) ? urlInput.value.trim() : DEFAULT_BACKUP_WEB_URL;
+
+    SITE_REDIRECT_CONFIG.enabled = isChecked;
+    SITE_REDIRECT_CONFIG.targetUrl = targetUrl;
+    updateRedirectUIElements();
+
+    try {
+        localStorage.setItem("site_redirect_config", JSON.stringify({
+            enabled: isChecked,
+            targetUrl: targetUrl,
+            updatedAt: Date.now()
+        }));
+    } catch(e) {}
+
+    try {
+        const client = getPortalAdminClient();
+        if (client) {
+            await client.from('app_key_values').upsert({
+                key: 'site_redirect_config',
+                value: {
+                    enabled: isChecked,
+                    targetUrl: targetUrl,
+                    updatedAt: Date.now()
+                }
+            });
+        }
+        if (isChecked) {
+            alert(`⚠️ ĐÃ BẬT TỰ ĐỘNG CHUYỂN HƯỚNG!\n\nToàn bộ học sinh mở web này sẽ tự động chuyển sang:\n👉 ${targetUrl}\n\n(Thầy là Admin nên luôn được giữ lại trang chính này an toàn 100%)`);
+        } else {
+            alert("✅ ĐÃ TẮT CHUYỂN HƯỚNG!\nHọc sinh sẽ vào và làm bài trên web này bình thường.");
+        }
+    } catch(err) {
+        console.warn("Lỗi lưu Supabase:", err);
+    }
+}
+
+async function saveSiteRedirectUrl() {
+    const urlInput = document.getElementById("admin-redirect-url-input");
+    if (!urlInput || !urlInput.value.trim()) return alert("Vui lòng nhập đường dẫn web dự phòng!");
+    
+    let newUrl = urlInput.value.trim();
+    if (!newUrl.startsWith("http://") && !newUrl.startsWith("https://")) {
+        newUrl = "https://" + newUrl;
+        urlInput.value = newUrl;
+    }
+
+    SITE_REDIRECT_CONFIG.targetUrl = newUrl;
+
+    try {
+        localStorage.setItem("site_redirect_config", JSON.stringify({
+            enabled: SITE_REDIRECT_CONFIG.enabled,
+            targetUrl: newUrl,
+            updatedAt: Date.now()
+        }));
+    } catch(e) {}
+
+    try {
+        const client = getPortalAdminClient();
+        if (client) {
+            await client.from('app_key_values').upsert({
+                key: 'site_redirect_config',
+                value: {
+                    enabled: SITE_REDIRECT_CONFIG.enabled,
+                    targetUrl: newUrl,
+                    updatedAt: Date.now()
+                }
+            });
+        }
+        alert("✅ Đã cập nhật địa chỉ web dự phòng thành công!");
+    } catch(err) {
+        alert("❌ Lỗi lưu: " + err.message);
+    }
+}
 
 function parseScriptOrJson(content) {
     if (!content) return null;
     let clean = String(content).trim();
-    clean = clean.replace(/^\s*(?:const|let|var)\s+[a-zA-Z0-9_$]+\s*=\s*/, '').trim();
-    if (clean.endsWith(';')) clean = clean.slice(0, -1).trim();
-
     try {
         return JSON.parse(clean);
+    } catch(e) {}
+
+    try {
+        let scriptText = clean.replace(/^\s*(?:const|let|var)\s+[a-zA-Z0-9_$]+\s*=\s*/, 'return ');
+        return new Function(scriptText)();
     } catch(e) {
+        clean = clean.replace(/^\s*(?:const|let|var)\s+[a-zA-Z0-9_$]+\s*=\s*/, '').trim();
+        clean = clean.replace(/;?(\s*\/\*[\s\S]*?\*\/|\s*\/\/.*)*\s*$/, '').trim();
+        if (clean.endsWith(';')) clean = clean.slice(0, -1).trim();
         try {
             return new Function("return (" + clean + ");")();
         } catch(e2) {
-            return new Function(content + "\n; return (typeof examData !== 'undefined' ? examData : (typeof dapanData !== 'undefined' ? dapanData : null));")();
+            return null;
         }
     }
 }
 
 function mergeQuestionsAndAnswers(examObj, answerObj) {
-    if (!examObj || !examObj.questions) return examObj;
-    if (!answerObj) return examObj;
-
+    if (!examObj || !examObj.questions || !answerObj) return examObj;
     const answersMap = answerObj.answers || answerObj.dapan || answerObj;
+    const letters = ["A", "B", "C", "D"];
 
     examObj.questions.forEach((q, idx) => {
         const qKey = String(q.id || (idx + 1));
@@ -38,47 +170,43 @@ function mergeQuestionsAndAnswers(examObj, answerObj) {
                 if (itemAns.correct !== undefined) q.correct = itemAns.correct;
                 if (itemAns.correctAnswer !== undefined) q.correctAnswer = itemAns.correctAnswer;
                 if (itemAns.explanation !== undefined) q.explanation = itemAns.explanation;
-
                 if (itemAns.statements && q.statements) {
                     q.statements.forEach(st => {
-                        if (itemAns.statements[st.id] !== undefined) {
-                            st.correct = itemAns.statements[st.id];
-                        }
+                        if (itemAns.statements[st.id] !== undefined) st.correct = itemAns.statements[st.id];
                     });
                 }
             } else {
-                if (q.type === 'multiple_choice') q.correct = itemAns;
-                else q.correctAnswer = String(itemAns);
+                if (q.type === 'multiple_choice') {
+                    if (typeof itemAns === 'string') {
+                        const u = itemAns.trim().toUpperCase();
+                        q.correct = letters.indexOf(u) !== -1 ? letters.indexOf(u) : 0;
+                    } else {
+                        q.correct = itemAns;
+                    }
+                } else {
+                    q.correctAnswer = String(itemAns).trim();
+                }
             }
         }
     });
-
     return examObj;
 }
 
 function getSelectedAdminCategories() {
-    const checkboxes = document.querySelectorAll('input[name="admin-cat-checkbox"]:checked');
-    return Array.from(checkboxes).map(cb => cb.value);
+    return Array.from(document.querySelectorAll('input[name="admin-cat-checkbox"]:checked')).map(cb => cb.value);
 }
 
 function toggleAllAdminCategories(checkAll) {
-    const checkboxes = document.querySelectorAll('input[name="admin-cat-checkbox"]');
-    checkboxes.forEach(cb => {
+    document.querySelectorAll('input[name="admin-cat-checkbox"]').forEach(cb => {
         cb.checked = checkAll;
-        const parentLabel = cb.closest('.cat-checkbox-item');
-        if (parentLabel) {
-            if (checkAll) parentLabel.classList.add('checked');
-            else parentLabel.classList.remove('checked');
-        }
+        const parent = cb.closest('.cat-checkbox-item');
+        if (parent) parent.classList.toggle('checked', checkAll);
     });
 }
 
 function handleCatCheckboxChange(checkbox) {
-    const parentLabel = checkbox.closest('.cat-checkbox-item');
-    if (parentLabel) {
-        if (checkbox.checked) parentLabel.classList.add('checked');
-        else parentLabel.classList.remove('checked');
-    }
+    const parent = checkbox.closest('.cat-checkbox-item');
+    if (parent) parent.classList.toggle('checked', checkbox.checked);
 }
 
 function initAvatarGrid() {
@@ -100,40 +228,18 @@ function initAvatarGrid() {
 }
 
 function switchAdminTab(tabName) {
-    const tabQuiz = document.getElementById("tab-btn-quiz");
-    const tabDoc = document.getElementById("tab-btn-doc");
-    const tabDrive = document.getElementById("tab-btn-drive");
-
-    const contentQuiz = document.getElementById("admin-tab-quiz");
-    const contentDoc = document.getElementById("admin-tab-doc");
-    const contentDrive = document.getElementById("admin-tab-drive");
-
-    if (tabQuiz) tabQuiz.classList.remove("active");
-    if (tabDoc) tabDoc.classList.remove("active");
-    if (tabDrive) tabDrive.classList.remove("active");
-
-    if (contentQuiz) contentQuiz.style.display = "none";
-    if (contentDoc) contentDoc.style.display = "none";
-    if (contentDrive) contentDrive.style.display = "none";
-
-    if (tabName === 'quiz') {
-        if (tabQuiz) tabQuiz.classList.add("active");
-        if (contentQuiz) contentQuiz.style.display = "block";
-    } else if (tabName === 'drive') {
-        if (tabDrive) tabDrive.classList.add("active");
-        if (contentDrive) contentDrive.style.display = "block";
-    } else {
-        if (tabDoc) tabDoc.classList.add("active");
-        if (contentDoc) contentDoc.style.display = "block";
-    }
+    ['quiz', 'drive', 'doc'].forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const content = document.getElementById(`admin-tab-${t}`);
+        if (btn) btn.classList.toggle('active', t === tabName);
+        if (content) content.style.display = (t === tabName ? 'block' : 'none');
+    });
 }
 
 function autoFillDriveTitle(fileInput) {
     const titleInput = document.getElementById("admin-drive-title");
     if (fileInput.files.length > 0 && titleInput && !titleInput.value.trim()) {
-        let fName = fileInput.files[0].name;
-        let cleanName = fName.replace(/\.[^/.]+$/, "");
-        titleInput.value = cleanName;
+        titleInput.value = fileInput.files[0].name.replace(/\.[^/.]+$/, "");
     }
 }
 
@@ -153,14 +259,11 @@ async function processUpload() {
     const categories = getSelectedAdminCategories();
     const btn = document.getElementById("btn-create-quiz");
 
-    if (categories.length === 0) { 
-        alert("⚠️ Vui lòng tích chọn ít nhất 1 lớp / chuyên mục để đăng đề!"); 
-        return; 
-    }
-    if (!fileInput || fileInput.files.length === 0) { 
-        alert("⚠️ Vui lòng chọn file đề thi (questions.js hoặc txt, json)!"); 
-        return; 
-    }
+    if (categories.length === 0) { alert("⚠️ Vui lòng chọn ít nhất 1 lớp để đăng đề!"); return; }
+    if (!fileInput || fileInput.files.length === 0) { alert("⚠️ Vui lòng chọn file đề thi!"); return; }
+
+    const client = getPortalAdminClient();
+    if (!client) { alert("❌ Chưa kết nối được cơ sở dữ liệu Supabase!"); return; }
 
     btn.innerText = "⏳ Đang xử lý..."; btn.disabled = true;
 
@@ -168,64 +271,164 @@ async function processUpload() {
         const qContent = await readFileAsTextAsync(fileInput.files[0]);
         let parsedExam = parseScriptOrJson(qContent);
 
-        if (!parsedExam || !parsedExam.questions) {
-            throw new Error("File đề thi không đúng cấu trúc (thiếu trường questions)!");
-        }
+        if (!parsedExam || !parsedExam.questions) throw new Error("File đề thi không đúng cấu trúc (thiếu trường questions)!");
 
         if (answerFileInput && answerFileInput.files.length > 0) {
             const aContent = await readFileAsTextAsync(answerFileInput.files[0]);
             let parsedAnswers = parseScriptOrJson(aContent);
-            if (parsedAnswers) {
-                parsedExam = mergeQuestionsAndAnswers(parsedExam, parsedAnswers);
-            }
+            if (parsedAnswers) parsedExam = mergeQuestionsAndAnswers(parsedExam, parsedAnswers);
         }
+
+        const letters = ["A", "B", "C", "D"];
+        const imageMap = parsedExam.images || {};
+
+        parsedExam.questions = parsedExam.questions.map((q, idx) => {
+            q.id = q.id || (idx + 1);
+
+            if (!q.imageUrl && q.imageKey && imageMap[q.imageKey]) {
+                q.imageUrl = String(imageMap[q.imageKey]).trim();
+            } else if (!q.imageUrl && imageMap[`img_q_${q.id}`]) {
+                q.imageUrl = String(imageMap[`img_q_${q.id}`]).trim();
+                q.imageKey = `img_q_${q.id}`;
+            }
+
+            if (q.imageUrl && !q.imageKey) {
+                q.imageKey = `img_q_${q.id}`;
+                imageMap[q.imageKey] = q.imageUrl;
+            }
+
+            const explicitPart = parseInt(q.part, 10);
+            const isP4 = (explicitPart === 4) ||
+                         (q.isPart4 === true) ||
+                         (q.type === "essay" || q.type === "essay_answer" || q.type === "part4") ||
+                         (explicitPart !== 1 && explicitPart !== 2 && explicitPart !== 3 &&
+                          q.type !== "multiple_choice" && q.type !== "true_false" &&
+                          /PH[ẦA]N\s*(IV|4)/i.test(String(q.question || "")));
+
+            if (isP4) {
+                q.part = 4;
+                q.isPart4 = true;
+                if (q.type !== "essay" && q.type !== "essay_answer" && q.type !== "part4") {
+                    q.type = "short_answer";
+                }
+                let ans = q.correctAnswer !== undefined ? q.correctAnswer : (q.correct !== undefined ? q.correct : (q.answer !== undefined ? q.answer : "0"));
+                q.correctAnswer = String(ans).trim();
+            }
+            else if (q.type === "multiple_choice" || explicitPart === 1) {
+                q.type = "multiple_choice";
+                q.part = 1;
+                q.isPart4 = false;
+                const rawAns = (q.correct !== undefined && q.correct !== null) ? q.correct : ((q.answer !== undefined && q.answer !== null) ? q.answer : q.dapan);
+                if (typeof rawAns === "string") {
+                    const clean = rawAns.trim().toUpperCase().replace(/[^A-D0-3]/g, "");
+                    q.correct = /^[0-3]$/.test(clean) ? parseInt(clean, 10) : (letters.indexOf(clean.charAt(0)) !== -1 ? letters.indexOf(clean.charAt(0)) : 0);
+                } else if (typeof rawAns === "number" && rawAns >= 0 && rawAns <= 3) {
+                    q.correct = Math.floor(rawAns);
+                } else {
+                    q.correct = 0;
+                }
+            }
+            else if (q.type === "true_false" || explicitPart === 2) {
+                q.type = "true_false";
+                q.part = 2;
+                q.isPart4 = false;
+                if (Array.isArray(q.statements)) {
+                    q.statements.forEach(st => {
+                        let val = st.correct !== undefined ? st.correct : (st.answer !== undefined ? st.answer : (st.dapan !== undefined ? st.dapan : true));
+                        const sv = String(val).trim().toLowerCase();
+                        st.correct = (val === true || val === 1 || sv === "đúng" || sv === "dung" || sv === "true" || sv === "1" || sv === "d" || sv === "yes");
+                    });
+                }
+            }
+            else {
+                q.type = "short_answer";
+                q.part = 3;
+                q.isPart4 = false;
+                let ans = q.correctAnswer !== undefined ? q.correctAnswer : (q.correct !== undefined ? q.correct : (q.answer !== undefined ? q.answer : (q.dapan !== undefined ? q.dapan : "0")));
+                q.correctAnswer = String(ans).trim();
+            }
+
+            return q;
+        });
+
+        parsedExam.images = imageMap;
 
         const customTitle = customTitleInput ? customTitleInput.value.trim() : "";
         if (customTitle) parsedExam.title = customTitle;
         if (!parsedExam.title) parsedExam.title = fileInput.files[0].name.replace(/\.[^/.]+$/, "");
 
-        parsedExam.isShuffled = true;
-        parsedExam.allowFree = true;
-        parsedExam.scoringConfig = parsedExam.scoringConfig || { mode: 'option1' };
-
-        const quizId = "quiz_" + Date.now();
-        await fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}.json`, { 
-            method: 'PUT', body: JSON.stringify(parsedExam) 
-        });
-
-        const now = new Date();
+        const baseTs = Date.now();
+        const now = new Date(baseTs);
         const pad = n => String(n).padStart(2, '0');
         const dateStr = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} - ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-        
-        const uploadTasks = categories.map(cat => {
-            const linkData = { 
-                title: parsedExam.title, 
-                date: dateStr, 
-                url: `./thi.html?id=${quizId}&cat=${encodeURIComponent(cat)}`, 
-                badgeText: "HOT", 
-                isHot: true, 
-                isDoc: false, 
-                avatar: selectedAvatarUrl, 
-                timestamp: Date.now(), 
-                isShuffled: true,
-                allowFree: true,
-                categoryId: cat,
-                scoringConfig: parsedExam.scoringConfig
-            };
-            return fetch(`${FIREBASE_DB_URL}/custom_links/${cat}/${quizId}.json`, { 
-                method: 'PUT', body: JSON.stringify(linkData) 
+
+        const finalTimeLimitMinutes = parseInt(parsedExam.timeLimitMinutes || parsedExam.time_limit_minutes, 10) || 90;
+        const examStartStr = parsedExam.examStartTimeStr || null;
+        const examEndStr = parsedExam.examEndTimeStr || null;
+        const scoringCfg = parsedExam.scoringConfig || { mode: 'option1' };
+
+        const quizRows = [];
+        const linkRows = [];
+
+        categories.forEach((cat, idx) => {
+            const classQuizId = (categories.length === 1)
+                ? `quiz_${baseTs}`
+                : `quiz_${baseTs}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
+
+            quizRows.push({
+                id: classQuizId,
+                title: parsedExam.title,
+                made: parsedExam.maDe || parsedExam.made || "101",
+                time_limit_minutes: finalTimeLimitMinutes,
+                exam_start_time: examStartStr,
+                exam_end_time: examEndStr,
+                is_shuffled: true,
+                allow_free: true,
+                result_mode: "show_all",
+                allow_review_original: false,
+                show_online_count: true,
+                allow_export_exam: false,
+                scoring_config: scoringCfg,
+                images: parsedExam.images || {},
+                questions: parsedExam.questions
+            });
+
+            linkRows.push({
+                id: classQuizId,
+                category_id: cat,
+                title: parsedExam.title,
+                date: dateStr,
+                url: `./thi.html?id=${classQuizId}&cat=${encodeURIComponent(cat)}`,
+                badge_text: "HOT",
+                is_hot: true,
+                is_doc: false,
+                avatar: selectedAvatarUrl,
+                timestamp: baseTs + idx,
+                is_shuffled: true,
+                allow_free: true,
+                result_mode: "show_all",
+                allow_review_original: false,
+                show_online_count: true,
+                allow_export_exam: false,
+                time_limit_minutes: finalTimeLimitMinutes,
+                exam_start_time_str: examStartStr,
+                exam_end_time_str: examEndStr,
+                scoring_config: scoringCfg
             });
         });
 
-        await Promise.all(uploadTasks);
-        const catNames = categories.map(c => getCategoryDisplayName(c)).join(", ");
-        alert(`✨ Tạo đề thi "${parsedExam.title}" thành công và đã đăng đồng thời vào: ${catNames}!`);
+        const { error: qErr } = await client.from('quizzes').insert(quizRows);
+        if (qErr) throw qErr;
+
+        const { error: lErr } = await client.from('custom_links').insert(linkRows);
+        if (lErr) throw lErr;
+
+        alert(`✨ Đăng đề thi "${parsedExam.title}" (${finalTimeLimitMinutes} phút) thành công!\nToàn bộ hình ảnh và đáp án đã được chuẩn hóa, lưu trữ an toàn và độc lập cho từng lớp.`);
         window.location.reload(); 
     } catch (err) { 
         alert("❌ Lỗi: " + err.message); 
     } finally { 
-        btn.innerText = "✨ Đăng đề thi"; 
-        btn.disabled = false; 
+        btn.innerText = "✨ Đăng đề thi"; btn.disabled = false; 
     }
 }
 
@@ -236,33 +439,21 @@ async function processUploadToGoogleDrive() {
     const btn = document.getElementById("btn-upload-drive");
     const statusBox = document.getElementById("drive-upload-status");
 
-    if (categories.length === 0) {
-        alert("⚠️ Vui lòng tích chọn ít nhất 1 lớp / chuyên mục để đăng tài liệu!");
-        return;
-    }
-    if (!fileInput || fileInput.files.length === 0) {
-        alert("⚠️ Vui lòng chọn file PDF, Word hoặc Ảnh trên máy tính!");
-        return;
-    }
+    if (categories.length === 0) { alert("⚠️ Vui lòng tích chọn ít nhất 1 lớp / chuyên mục để đăng tài liệu!"); return; }
+    if (!fileInput || fileInput.files.length === 0) { alert("⚠️ Vui lòng chọn file PDF, Word hoặc Ảnh trên máy tính!"); return; }
     if (!GOOGLE_DRIVE_UPLOAD_GAS_URL || GOOGLE_DRIVE_UPLOAD_GAS_URL.includes("DÁN_URL")) {
-        alert("⚠️ Bạn chưa cấu hình GOOGLE_DRIVE_UPLOAD_GAS_URL trong file app-config.js!");
-        return;
+        alert("⚠️ Bạn chưa cấu hình GOOGLE_DRIVE_UPLOAD_GAS_URL trong file app-config.js!"); return;
     }
+
+    const client = getPortalAdminClient();
+    if (!client) { alert("❌ Chưa kết nối được cơ sở dữ liệu Supabase!"); return; }
 
     const file = fileInput.files[0];
-    if (file.size > 25 * 1024 * 1024) {
-        alert("⚠️ Dung lượng file quá lớn (> 25MB). Vui lòng nén file trước khi tải.");
-        return;
-    }
+    if (file.size > 25 * 1024 * 1024) { alert("⚠️ Dung lượng file quá lớn (> 25MB)!"); return; }
 
     let finalTitle = (titleInput && titleInput.value.trim()) ? titleInput.value.trim() : file.name;
-
-    btn.disabled = true;
-    btn.innerText = "⏳ Đang chuyển đổi...";
-    if (statusBox) {
-        statusBox.style.display = "block";
-        statusBox.innerText = `⏳ Đang đọc file "${file.name}"...`;
-    }
+    btn.disabled = true; btn.innerText = "⏳ Đang chuyển đổi...";
+    if (statusBox) { statusBox.style.display = "block"; statusBox.innerText = `⏳ Đang đọc file "${file.name}"...`; }
 
     try {
         const reader = new FileReader();
@@ -270,12 +461,21 @@ async function processUploadToGoogleDrive() {
             try {
                 let rawResult = e.target.result || "";
                 let base64Data = rawResult.includes("base64,") ? rawResult.split("base64,")[1] : rawResult.split(",")[1];
-
                 btn.innerText = "🚀 Đang tải lên Drive...";
-                if (statusBox) statusBox.innerText = "🚀 Đang gửi file lên Google Drive...";
 
                 let mimeType = file.type || "application/octet-stream";
-                const payload = { filename: file.name, mimeType: mimeType, base64: base64Data };
+                let firstCatName = (typeof getCategoryDisplayName === 'function') 
+                    ? getCategoryDisplayName(categories[0]) 
+                    : categories[0];
+
+                const payload = { 
+                    action: "uploadFile",
+                    filename: file.name, 
+                    mimeType: mimeType, 
+                    base64: base64Data,
+                    folderName: firstCatName,
+                    className: firstCatName
+                };
 
                 const res = await fetch(GOOGLE_DRIVE_UPLOAD_GAS_URL, {
                     method: 'POST',
@@ -285,35 +485,32 @@ async function processUploadToGoogleDrive() {
 
                 const result = await res.json();
                 if (result.status === "success" && result.fileUrl) {
-                    btn.innerText = "💾 Đang lưu hệ thống...";
-                    if (statusBox) statusBox.innerText = "💾 Đang tạo mục liên kết trên website...";
-
                     const docId = "doc_" + Date.now();
                     const now = new Date();
                     const pad = n => String(n).padStart(2, '0');
                     const dateStr = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} - ${pad(now.getHours())}:${pad(now.getMinutes())}`;
                     
-                    const saveTasks = categories.map(cat => {
-                        const linkData = { 
-                            title: finalTitle, date: dateStr, url: result.fileUrl, 
-                            badgeText: "MỚI", isHot: false, isDoc: true, 
-                            avatar: selectedAvatarUrl, timestamp: Date.now(),
-                            categoryId: cat
-                        };
-                        return fetch(`${FIREBASE_DB_URL}/custom_links/${cat}/${docId}.json`, { 
-                            method: 'PUT', body: JSON.stringify(linkData) 
-                        });
-                    });
+                    const saveTasks = categories.map(cat => ({
+                        id: docId,
+                        category_id: cat,
+                        title: finalTitle,
+                        date: dateStr,
+                        url: result.fileUrl,
+                        badge_text: "MỚI",
+                        is_hot: false,
+                        is_doc: true,
+                        avatar: selectedAvatarUrl,
+                        timestamp: Date.now()
+                    }));
 
-                    await Promise.all(saveTasks);
-                    const catNames = categories.map(c => getCategoryDisplayName(c)).join(", ");
-                    alert(`🎉 Tải file lên Google Drive thành công!\n📁 Tên: ${finalTitle}\n🔗 Đã thêm vào: ${catNames}`);
+                    await client.from('custom_links').insert(saveTasks);
+                    alert(`🎉 Tải file lên Google Drive thành công!\n📁 Tên: ${finalTitle}`);
                     window.location.reload();
                 } else {
-                    throw new Error(result.message || "Máy chủ Google Drive không phản hồi đường dẫn file!");
+                    throw new Error(result.message || "Máy chủ Drive không phản hồi!");
                 }
             } catch(uploadErr) {
-                alert("❌ Lỗi khi tải file lên Google Drive: " + uploadErr.message);
+                alert("❌ Lỗi khi tải file: " + uploadErr.message);
                 btn.disabled = false; btn.innerText = "📤 Tải lên Drive";
                 if (statusBox) statusBox.style.display = "none";
             }
@@ -331,9 +528,11 @@ async function processAddDocument() {
     const urlInput = document.getElementById("admin-doc-url").value.trim();
     const categories = getSelectedAdminCategories();
     const btn = document.getElementById("btn-create-doc");
+    const client = getPortalAdminClient();
 
     if (categories.length === 0) { alert("⚠️ Vui lòng chọn ít nhất 1 mục để đăng!"); return; }
     if (!titleInput || !urlInput) { alert("⚠️ Vui lòng nhập đủ tên tài liệu và đường link!"); return; }
+    if (!client) { alert("❌ Chưa kết nối được cơ sở dữ liệu Supabase!"); return; }
 
     btn.innerText = "⏳ Đang đăng..."; btn.disabled = true;
 
@@ -343,21 +542,21 @@ async function processAddDocument() {
         const pad = n => String(n).padStart(2, '0');
         const dateStr = `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} - ${pad(now.getHours())}:${pad(now.getMinutes())}`;
         
-        const tasks = categories.map(cat => {
-            const linkData = { 
-                title: titleInput, date: dateStr, url: urlInput, 
-                badgeText: "NONE", isHot: false, isDoc: true, 
-                avatar: selectedAvatarUrl, timestamp: Date.now(),
-                categoryId: cat
-            };
-            return fetch(`${FIREBASE_DB_URL}/custom_links/${cat}/${docId}.json`, { 
-                method: 'PUT', body: JSON.stringify(linkData) 
-            });
-        });
+        const tasks = categories.map(cat => ({
+            id: docId,
+            category_id: cat,
+            title: titleInput,
+            date: dateStr,
+            url: urlInput,
+            badge_text: "NONE",
+            is_hot: false,
+            is_doc: true,
+            avatar: selectedAvatarUrl,
+            timestamp: Date.now()
+        }));
 
-        await Promise.all(tasks);
-        const catNames = categories.map(c => getCategoryDisplayName(c)).join(", ");
-        alert(`📤 Đăng tài liệu thành công vào: ${catNames}!`);
+        await client.from('custom_links').insert(tasks);
+        alert(`📤 Đăng tài liệu thành công!`);
         window.location.reload(); 
     } catch (err) { alert("❌ Lỗi: " + err.message); } 
     finally { btn.innerText = "🔗 Đăng tài liệu"; btn.disabled = false; }
@@ -366,23 +565,44 @@ async function processAddDocument() {
 async function deleteItem(categoryId, itemId, event) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
     if (!confirm("⚠️ Bạn có chắc chắn muốn XÓA vĩnh viễn mục này không?")) return;
+
+    const client = getPortalAdminClient();
+    if (!client) return;
+
     try {
-        await fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}/${itemId}.json`, { method: 'DELETE' });
-        if (itemId.startsWith('quiz_')) {
-            await fetch(`${FIREBASE_DB_URL}/quizzes/${itemId}.json`, { method: 'DELETE' });
+        const targetQuizId = resolveQuizIdFromCardItem(itemId);
+        await client.from('custom_links').delete().match({ id: itemId, category_id: categoryId });
+        if (targetQuizId && targetQuizId.startsWith('quiz_')) {
+            const { data: remainLinks } = await client.from('custom_links').select('category_id, url').or(`id.eq.${targetQuizId},url.ilike.%id=${targetQuizId}%`);
+            if (!remainLinks || remainLinks.length === 0) {
+                await client.from('quizzes').delete().match({ id: targetQuizId });
+                await client.from('submissions').delete().match({ quiz_id: targetQuizId });
+                await client.from('live_drafts').delete().match({ quiz_id: targetQuizId });
+                await client.from('active_sessions').delete().match({ quiz_id: targetQuizId });
+            }
+            clearLocalExamQuizCache(targetQuizId);
         }
         window.location.reload();
-    } catch(e) { alert("Lỗi khi xóa!"); }
+    } catch(e) {
+        alert("Lỗi khi xóa: " + e.message);
+    }
 }
 
-async function renameItem(categoryId, itemId, isDoc, currentTitle, event) {
+async function renameItem(categoryId, itemId, isDoc, currentTitle, event, explicitQuizId = null) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
+    const client = getPortalAdminClient();
+    if (!client) return;
+
     let newTitle = prompt("✏️ Nhập tên mới:", currentTitle);
     if (newTitle !== null && newTitle.trim() !== "" && newTitle.trim() !== currentTitle) {
         try {
-            await fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}/${itemId}.json`, { method: 'PATCH', body: JSON.stringify({ title: newTitle.trim() }) });
-            if (!isDoc && itemId.startsWith('quiz_')) {
-                await fetch(`${FIREBASE_DB_URL}/quizzes/${itemId}.json`, { method: 'PATCH', body: JSON.stringify({ title: newTitle.trim() }) });
+            await client.from('custom_links').update({ title: newTitle.trim() }).match({ id: itemId, category_id: categoryId });
+            if (!isDoc) {
+                const targetQuizId = resolveQuizIdFromCardItem(itemId, explicitQuizId);
+                if (targetQuizId && targetQuizId.startsWith('quiz_')) {
+                    await client.from('quizzes').update({ title: newTitle.trim() }).match({ id: targetQuizId });
+                    clearLocalExamQuizCache(targetQuizId);
+                }
             }
             window.location.reload();
         } catch(e) { alert("Lỗi khi sửa tên!"); }
@@ -391,18 +611,12 @@ async function renameItem(categoryId, itemId, isDoc, currentTitle, event) {
 
 async function moveItemOrder(categoryId, currentId, direction, event) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
-    try {
-        const res = await fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}.json`);
-        const data = await res.json();
-        if (!data) return;
+    const client = getPortalAdminClient();
+    if (!client) return;
 
-        let arr = Object.keys(data).map(key => ({ id: key, ...data[key] }));
-        arr.forEach(item => { if (!item.timestamp) item.timestamp = parseDateString(item.date); });
-        
-        arr.sort((a, b) => {
-            if (b.timestamp !== a.timestamp) return b.timestamp - a.timestamp;
-            return (a.title || "").localeCompare(b.title || "");
-        });
+    try {
+        const { data: arr } = await client.from('custom_links').select('*').eq('category_id', categoryId).order('timestamp', { ascending: false });
+        if (!arr || arr.length === 0) return;
 
         const currentIndex = arr.findIndex(item => item.id === currentId);
         if (currentIndex === -1) return;
@@ -412,24 +626,20 @@ async function moveItemOrder(categoryId, currentId, direction, event) {
         if (targetIndex >= 0 && targetIndex < arr.length) {
             let currentItem = arr[currentIndex];
             let targetItem = arr[targetIndex];
-            let tCurrent = currentItem.timestamp;
-            let tTarget = targetItem.timestamp;
+            let tCurrent = currentItem.timestamp || Date.now();
+            let tTarget = targetItem.timestamp || Date.now();
 
             if (tCurrent === tTarget) {
                 tTarget = tCurrent + (direction === 'up' ? 10 : -10);
             }
 
-            await fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}/${currentItem.id}.json`, { 
-                method: 'PATCH', body: JSON.stringify({ timestamp: tTarget }) 
-            });
-            await fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}/${targetItem.id}.json`, { 
-                method: 'PATCH', body: JSON.stringify({ timestamp: tCurrent }) 
-            });
+            await client.from('custom_links').update({ timestamp: tTarget }).match({ id: currentItem.id, category_id: categoryId });
+            await client.from('custom_links').update({ timestamp: tCurrent }).match({ id: targetItem.id, category_id: categoryId });
             window.location.reload();
         } else {
             alert(direction === 'up' ? "Mục này đã ở trên cùng!" : "Mục này đã ở dưới cùng!");
         }
-    } catch(e) { alert("Lỗi khi đổi thứ tự!"); }
+    } catch(e) { alert("Lỗi đổi thứ tự: " + e.message); }
 }
 
 function openMoveModal(oldCategory, quizId, stringifiedData, event) {
@@ -443,8 +653,20 @@ function closeMoveModal() { document.getElementById("move-modal").style.display 
 async function confirmMoveQuiz() {
     const newCategory = document.getElementById("move-category-select").value;
     if (newCategory === currentMoveData.oldCategory) { alert("Đã nằm ở mục này rồi!"); return; }
+    const client = getPortalAdminClient();
+    if (!client) return;
+
     try {
-        let itemUrl = currentMoveData.quizData.url || "";
+        const { data: srcLink } = await client
+            .from('custom_links')
+            .select('*')
+            .match({ id: currentMoveData.quizId, category_id: currentMoveData.oldCategory })
+            .maybeSingle();
+
+        const src = srcLink || {};
+        const item = currentMoveData.quizData || {};
+
+        let itemUrl = src.url || item.url || "";
         try {
             if (itemUrl.includes("thi.html")) {
                 let u = new URL(itemUrl, window.location.href);
@@ -453,11 +675,36 @@ async function confirmMoveQuiz() {
             }
         } catch(e) {}
 
-        let updatedData = { ...currentMoveData.quizData, categoryId: newCategory, url: itemUrl };
-        await fetch(`${FIREBASE_DB_URL}/custom_links/${newCategory}/${currentMoveData.quizId}.json`, { method: 'PUT', body: JSON.stringify(updatedData) });
-        await fetch(`${FIREBASE_DB_URL}/custom_links/${currentMoveData.oldCategory}/${currentMoveData.quizId}.json`, { method: 'DELETE' });
+        const row = {
+            id: currentMoveData.quizId,
+            category_id: newCategory,
+            title: src.title || item.title,
+            date: src.date || item.date,
+            url: itemUrl,
+            badge_text: src.badge_text || item.badgeText || "HOT",
+            is_hot: src.is_hot !== undefined ? !!src.is_hot : !!item.isHot,
+            is_doc: src.is_doc !== undefined ? !!src.is_doc : !!item.isDoc,
+            avatar: src.avatar || item.avatar,
+            avatar_size: src.avatar_size || item.avatarSize || 48,
+            is_shuffled: src.is_shuffled !== undefined ? src.is_shuffled : (item.isShuffled !== false),
+            allow_free: src.allow_free !== undefined ? src.allow_free : (item.allowFree !== false),
+            scoring_config: src.scoring_config || item.scoringConfig || { mode: "option1" },
+            time_limit_minutes: src.time_limit_minutes || item.timeLimitMinutes || 90,
+            exam_start_time_str: src.exam_start_time_str !== undefined ? src.exam_start_time_str : (item.examStartTimeStr || null),
+            exam_end_time_str: src.exam_end_time_str !== undefined ? src.exam_end_time_str : (item.examEndTimeStr || null),
+            result_mode: src.result_mode || item.resultMode || "show_all",
+            allow_review_original: src.allow_review_original !== undefined ? !!src.allow_review_original : !!item.allowReviewOriginal,
+            show_online_count: src.show_online_count !== undefined ? (src.show_online_count !== false) : (item.showOnlineCount !== false),
+            allow_export_exam: src.allow_export_exam !== undefined ? !!src.allow_export_exam : !!item.allowExportExam,
+            timestamp: Date.now()
+        };
+
+        const { error: insErr } = await client.from('custom_links').insert([row]);
+        if (insErr) throw insErr;
+
+        await client.from('custom_links').delete().match({ id: currentMoveData.quizId, category_id: currentMoveData.oldCategory });
         window.location.reload();
-    } catch(e) { alert("Lỗi khi chuyển!"); }
+    } catch(e) { alert("Lỗi khi chuyển: " + e.message); }
 }
 
 function openCopyModal(sourceCategory, itemId, stringifiedData, event) {
@@ -471,63 +718,116 @@ function closeCopyModal() { document.getElementById("copy-modal").style.display 
 async function confirmCopyItem() {
     const destCategory = document.getElementById("copy-category-select").value;
     const btn = document.querySelector("#copy-modal .move-btn-submit");
+    const client = getPortalAdminClient();
+    if (!client) return;
     if (btn) { btn.disabled = true; btn.innerText = "⏳ Đang sao chép..."; }
 
     try {
-        const isDoc = currentCopyData.itemData.isDoc;
-        const newItemId = (isDoc ? "doc_" : "quiz_") + Date.now();
-        let itemUrl = currentCopyData.itemData.url || "";
+        const srcItem = currentCopyData.itemData || {};
+        const isDoc = !!srcItem.isDoc;
+        const newItemId = (isDoc ? "doc_" : "quiz_") + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
 
+        const { data: srcLink } = await client
+            .from('custom_links')
+            .select('*')
+            .match({ id: currentCopyData.itemId, category_id: currentCopyData.sourceCategory })
+            .maybeSingle();
+
+        let quizData = null;
         if (!isDoc) {
-            let oldQuizId = extractQuizIdFromItem(currentCopyData.itemData);
+            let oldQuizId = (typeof extractQuizIdFromItem === 'function') ? extractQuizIdFromItem(srcItem) : currentCopyData.itemId;
             if (oldQuizId) {
-                try {
-                    const res = await fetch(`${FIREBASE_DB_URL}/quizzes/${oldQuizId}.json`);
-                    const quizData = await res.json();
-                    if (quizData) {
-                        await fetch(`${FIREBASE_DB_URL}/quizzes/${newItemId}.json`, {
-                            method: 'PUT',
-                            body: JSON.stringify(quizData)
-                        });
-                    }
-                } catch(e) {}
+                const { data: qRow, error: qFetchErr } = await client.from('quizzes').select('*').eq('id', oldQuizId).single();
+                if (qFetchErr || !qRow) throw new Error("Không tải được dữ liệu đề gốc để nhân bản!");
+                quizData = qRow;
             }
-            itemUrl = `./thi.html?id=${newItemId}&cat=${encodeURIComponent(destCategory)}`;
-        } else {
-            try {
-                if (itemUrl.includes("thi.html")) {
-                    let u = new URL(itemUrl, window.location.href);
-                    u.searchParams.set("cat", destCategory);
-                    itemUrl = u.pathname + u.search + u.hash;
-                }
-            } catch(e) {}
         }
 
-        const copyData = { 
-            ...currentCopyData.itemData, 
+        const pickDefined = (...vals) => {
+            for (let i = 0; i < vals.length; i++) {
+                if (vals[i] !== undefined && vals[i] !== null) return vals[i];
+            }
+            return undefined;
+        };
+
+        const resolvedIsShuffled = pickDefined(srcLink?.is_shuffled, srcItem.isShuffled, quizData?.is_shuffled, true) !== false;
+        const resolvedAllowFree = pickDefined(srcLink?.allow_free, srcItem.allowFree, quizData?.allow_free, true) !== false;
+        const resolvedScoring = pickDefined(srcLink?.scoring_config, srcItem.scoringConfig, quizData?.scoring_config, { mode: "option1" });
+        const resolvedTimeLimit = parseInt(pickDefined(srcLink?.time_limit_minutes, srcItem.timeLimitMinutes, quizData?.time_limit_minutes, 90), 10) || 90;
+        const resolvedStartStr = pickDefined(srcLink?.exam_start_time_str, srcItem.examStartTimeStr, quizData?.exam_start_time, null);
+        const resolvedEndStr = pickDefined(srcLink?.exam_end_time_str, srcItem.examEndTimeStr, quizData?.exam_end_time, null);
+        const resolvedResultMode = pickDefined(srcLink?.result_mode, srcItem.resultMode, quizData?.result_mode, "show_all");
+        const resolvedAllowReview = !!pickDefined(srcLink?.allow_review_original, srcItem.allowReviewOriginal, quizData?.allow_review_original, false);
+        const resolvedShowOnline = pickDefined(srcLink?.show_online_count, srcItem.showOnlineCount, quizData?.show_online_count, true) !== false;
+        const resolvedAllowExport = !!pickDefined(srcLink?.allow_export_exam, srcItem.allowExportExam, quizData?.allow_export_exam, false);
+        const resolvedAvatarSize = parseInt(pickDefined(srcLink?.avatar_size, srcItem.avatarSize, 48), 10) || 48;
+        const resolvedTitle = pickDefined(srcLink?.title, srcItem.title, quizData?.title, "Bài kiểm tra");
+
+        let itemUrl = srcLink?.url || srcItem.url || "";
+
+        if (!isDoc && quizData) {
+            const newQuizPayload = { ...quizData };
+            delete newQuizPayload.created_at;
+            newQuizPayload.id = newItemId;
+            newQuizPayload.title = resolvedTitle;
+            newQuizPayload.time_limit_minutes = resolvedTimeLimit;
+            newQuizPayload.exam_start_time = resolvedStartStr;
+            newQuizPayload.exam_end_time = resolvedEndStr;
+            newQuizPayload.is_shuffled = resolvedIsShuffled;
+            newQuizPayload.allow_free = resolvedAllowFree;
+            newQuizPayload.scoring_config = resolvedScoring;
+            newQuizPayload.result_mode = resolvedResultMode;
+            newQuizPayload.allow_review_original = resolvedAllowReview;
+            newQuizPayload.show_online_count = resolvedShowOnline;
+            newQuizPayload.allow_export_exam = resolvedAllowExport;
+
+            const { error: qInsErr } = await client.from('quizzes').insert([newQuizPayload]);
+            if (qInsErr) throw qInsErr;
+
+            itemUrl = `./thi.html?id=${newItemId}&cat=${encodeURIComponent(destCategory)}`;
+        }
+
+        const newLinkPayload = {
             id: newItemId,
-            firebaseId: newItemId,
-            categoryId: destCategory, 
+            category_id: destCategory,
+            title: resolvedTitle,
+            date: srcLink?.date || srcItem.date,
             url: itemUrl,
-            timestamp: Date.now() 
-        }; 
+            badge_text: srcLink?.badge_text || srcItem.badgeText || "HOT",
+            is_hot: srcLink?.is_hot !== undefined ? !!srcLink.is_hot : !!srcItem.isHot,
+            is_doc: isDoc,
+            avatar: srcLink?.avatar || srcItem.avatar,
+            avatar_size: resolvedAvatarSize,
+            is_shuffled: resolvedIsShuffled,
+            allow_free: resolvedAllowFree,
+            scoring_config: resolvedScoring,
+            time_limit_minutes: resolvedTimeLimit,
+            exam_start_time_str: resolvedStartStr,
+            exam_end_time_str: resolvedEndStr,
+            result_mode: resolvedResultMode,
+            allow_review_original: resolvedAllowReview,
+            show_online_count: resolvedShowOnline,
+            allow_export_exam: resolvedAllowExport,
+            timestamp: Date.now()
+        };
 
-        await fetch(`${FIREBASE_DB_URL}/custom_links/${destCategory}/${newItemId}.json`, { 
-            method: 'PUT', body: JSON.stringify(copyData) 
-        });
+        const { error: lInsErr } = await client.from('custom_links').insert([newLinkPayload]);
+        if (lInsErr) throw lInsErr;
 
-        alert("📋 Đã sao chép sang mục mới thành công!");
+        alert(`📋 Đã nhân bản độc lập 100% sang mục mới thành công!\n✅ Bảo lưu nguyên vẹn toàn bộ đáp án, biểu điểm, đảo đề, thời gian & các công tắc cấu hình.`);
         window.location.reload();
     } catch(e) { 
-        alert("Lỗi khi sao chép: " + e.message); 
+        alert("Lỗi sao chép: " + e.message); 
     } finally {
         if (btn) { btn.disabled = false; btn.innerText = "Sao chép"; }
     }
 }
 
-async function openEditMinutesModal(quizId, event) {
+async function openEditMinutesModal(quizId, itemId, event, categoryId = null) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
     currentEditingTimeQuizId = quizId;
+    currentEditingTimeItemId = itemId;
+    currentEditingTimeCategoryId = categoryId;
     currentEditingTimeMode = 'minutes';
 
     document.getElementById("exam-time-modal-title").innerText = "⏱ Đổi thời lượng làm bài";
@@ -536,19 +836,23 @@ async function openEditMinutesModal(quizId, event) {
     document.getElementById("edit-time-limit").value = "";
 
     try {
-        const res = await fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}.json`);
-        const qData = await res.json();
-        if (qData && qData.timeLimitMinutes !== undefined) {
-            document.getElementById("edit-time-limit").value = qData.timeLimitMinutes;
+        const client = getPortalAdminClient();
+        if (client) {
+            const { data: qData } = await client.from('quizzes').select('time_limit_minutes').eq('id', quizId).single();
+            if (qData && qData.time_limit_minutes) {
+                document.getElementById("edit-time-limit").value = qData.time_limit_minutes;
+            }
         }
     } catch(e) {}
 
     document.getElementById("exam-time-modal").style.display = "flex";
 }
 
-async function openEditScheduleModal(quizId, event) {
+async function openEditScheduleModal(quizId, itemId, event, categoryId = null) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
     currentEditingTimeQuizId = quizId;
+    currentEditingTimeItemId = itemId;
+    currentEditingTimeCategoryId = categoryId;
     currentEditingTimeMode = 'schedule';
 
     document.getElementById("exam-time-modal-title").innerText = "📅 Gia hạn khung giờ làm bài";
@@ -561,11 +865,13 @@ async function openEditScheduleModal(quizId, event) {
     endInput.value = "";
 
     try {
-        const res = await fetch(`${FIREBASE_DB_URL}/quizzes/${quizId}.json`);
-        const qData = await res.json();
-        if (qData) {
-            if (qData.examStartTimeStr) startInput.value = toLocalDatetimeString(new Date(qData.examStartTimeStr));
-            if (qData.examEndTimeStr) endInput.value = toLocalDatetimeString(new Date(qData.examEndTimeStr));
+        const client = getPortalAdminClient();
+        if (client) {
+            const { data: qData } = await client.from('quizzes').select('exam_start_time, exam_end_time').eq('id', quizId).single();
+            if (qData) {
+                if (qData.exam_start_time) startInput.value = qData.exam_start_time;
+                if (qData.exam_end_time) endInput.value = qData.exam_end_time;
+            }
         }
     } catch(e) {}
 
@@ -575,16 +881,22 @@ async function openEditScheduleModal(quizId, event) {
 function closeExamTimeModal() {
     document.getElementById("exam-time-modal").style.display = "none";
     currentEditingTimeQuizId = null;
+    currentEditingTimeItemId = null;
+    currentEditingTimeCategoryId = null;
     currentEditingTimeMode = null;
 }
 
 async function saveExamTimeConfig() {
-    if (!currentEditingTimeQuizId) return;
+    if (!currentEditingTimeQuizId || !currentEditingTimeItemId) return;
     const btn = document.getElementById("btn-save-exam-time");
+    const client = getPortalAdminClient();
+    if (!client) return;
+
     btn.innerText = "⏳ Đang lưu..."; btn.disabled = true;
 
     try {
-        let payload = {};
+        let quizPayload = {};
+        let linkPayload = {};
         if (currentEditingTimeMode === 'minutes') {
             const mins = parseInt(document.getElementById("edit-time-limit").value, 10);
             if (isNaN(mins) || mins <= 0) {
@@ -592,97 +904,87 @@ async function saveExamTimeConfig() {
                 btn.innerText = "Lưu cấu hình"; btn.disabled = false;
                 return;
             }
-            payload.timeLimitMinutes = mins;
-            payload.timeUpdatedAt = Date.now();
+            quizPayload.time_limit_minutes = mins;
+            linkPayload.time_limit_minutes = mins;
         } else if (currentEditingTimeMode === 'schedule') {
-            const startVal = document.getElementById("edit-start-time").value;
-            const endVal = document.getElementById("edit-end-time").value;
-            if (startVal) payload.examStartTimeStr = startVal;
-            if (endVal) payload.examEndTimeStr = endVal;
-            payload.scheduleUpdatedAt = Date.now();
+            const stVal = document.getElementById("edit-start-time").value;
+            const enVal = document.getElementById("edit-end-time").value;
+            quizPayload.exam_start_time = stVal;
+            quizPayload.exam_end_time = enVal;
+            linkPayload.exam_start_time_str = stVal;
+            linkPayload.exam_end_time_str = enVal;
         }
 
-        await fetch(`${FIREBASE_DB_URL}/quizzes/${currentEditingTimeQuizId}.json`, {
-            method: 'PATCH', body: JSON.stringify(payload)
-        });
+        await client.from('quizzes').update(quizPayload).match({ id: currentEditingTimeQuizId });
+        if (currentEditingTimeCategoryId) {
+            await client.from('custom_links').update(linkPayload).match({ id: currentEditingTimeItemId, category_id: currentEditingTimeCategoryId });
+        } else {
+            await client.from('custom_links').update(linkPayload).match({ id: currentEditingTimeItemId });
+        }
+        clearLocalExamQuizCache(currentEditingTimeQuizId);
 
-        await fetch(`${FIREBASE_DB_URL}/exam_configs/${currentEditingTimeQuizId}.json`, {
-            method: 'PATCH', body: JSON.stringify(payload)
-        }).catch(() => null);
+        const savedItemId = currentEditingTimeItemId;
+        const savedCatId = currentEditingTimeCategoryId;
 
-        for (let cat of [...DAY_THEM_CATEGORIES, ...CHINH_KHOA_CATEGORIES]) {
-            if (cat.links) {
-                let match = cat.links.find(l => (l.firebaseId === currentEditingTimeQuizId || l.id === currentEditingTimeQuizId));
-                if (match) {
-                    if (payload.timeLimitMinutes) match.timeLimitMinutes = payload.timeLimitMinutes;
-                    if (payload.examStartTimeStr) match.examStartTimeStr = payload.examStartTimeStr;
-                    if (payload.examEndTimeStr) match.examEndTimeStr = payload.examEndTimeStr;
-
-                    fetch(`${FIREBASE_DB_URL}/custom_links/${cat.id}/${currentEditingTimeQuizId}.json`, {
-                        method: 'PATCH', body: JSON.stringify(payload)
-                    }).catch(() => null);
-                }
+        alert("✅ Đã cập nhật thời gian đề thi thành công!");
+        closeExamTimeModal();
+        
+        const timeBox = document.getElementById(`time-box-${savedItemId}`);
+        if (timeBox && typeof buildTimeBoxHtml === 'function') {
+            let q = client.from('custom_links').select('*').eq('id', savedItemId);
+            if (savedCatId) q = q.eq('category_id', savedCatId);
+            const { data } = await q.limit(1).maybeSingle();
+            if (data) {
+                timeBox.innerHTML = buildTimeBoxHtml(
+                    data.time_limit_minutes || quizPayload.time_limit_minutes, 
+                    data.exam_start_time_str || quizPayload.exam_start_time, 
+                    data.exam_end_time_str || quizPayload.exam_end_time, 
+                    data.date
+                );
             }
         }
-
-        alert("✅ Đã cập nhật thời gian đề thi thành công! Học sinh đang làm bài sẽ nhận được ngay lập tức.");
-        closeExamTimeModal();
     } catch(e) {
-        alert("❌ Lỗi khi lưu cấu hình thời gian: " + e.message);
+        alert("❌ Lỗi lưu cấu hình: " + e.message);
     } finally {
         btn.innerText = "Lưu cấu hình"; btn.disabled = false;
     }
 }
 
-function handleAllowFreeToggleChange(categoryId, itemId, isChecked, event) {
+async function handleAllowFreeToggleChange(categoryId, itemId, isChecked, event, explicitQuizId = null) {
     if (event) event.stopPropagation();
-
     const txt = document.getElementById(`free-status-txt-${itemId}`);
     if (txt) {
         txt.innerText = isChecked ? 'BẬT' : 'TẮT';
         txt.className = `free-toggle-status ${isChecked ? 'st-on' : 'st-off'}`;
     }
 
-    let linkedQuizId = null;
-    const updateLinksList = (catList) => {
-        catList.forEach(c => {
-            if (c.id === categoryId && c.links) {
-                const found = c.links.find(l => (l.firebaseId === itemId || l.id === itemId));
-                if (found) {
-                    found.allowFree = isChecked;
-                    linkedQuizId = extractQuizIdFromItem(found);
-                }
-            }
-        });
-    };
-    updateLinksList(DAY_THEM_CATEGORIES);
-    updateLinksList(CHINH_KHOA_CATEGORIES);
-
     try {
-        safeLocal.setItem(`exam_allow_free_${itemId}`, String(isChecked));
-        if (linkedQuizId) {
-            safeLocal.setItem(`exam_allow_free_${linkedQuizId}`, String(isChecked));
+        const client = getPortalAdminClient();
+        if (client) {
+            const targetQuizId = resolveQuizIdFromCardItem(itemId, explicitQuizId);
+            await client.from('custom_links').update({ allow_free: isChecked }).match({ id: itemId, category_id: categoryId });
+            if (targetQuizId) {
+                await client.from('quizzes').update({ allow_free: isChecked }).match({ id: targetQuizId });
+                clearLocalExamQuizCache(targetQuizId);
+            }
         }
-    } catch(e) {}
-
-    const payload = { allowFree: isChecked };
-    fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}/${itemId}.json`, {
-        method: 'PATCH', body: JSON.stringify(payload)
-    }).catch(e => console.error("Firebase custom_links patch error:", e));
-
-    const targetQuizId = linkedQuizId || (itemId.startsWith('quiz_') ? itemId : null);
-    if (targetQuizId) {
-        fetch(`${FIREBASE_DB_URL}/quizzes/${targetQuizId}.json`, {
-            method: 'PATCH', body: JSON.stringify(payload)
-        }).catch(e => console.error("Firebase quizzes patch error:", e));
+    } catch(e) {
+        console.error("Lỗi toggle tự do:", e);
     }
 }
 
-async function toggleShuffle(categoryId, itemId, isChecked, event) {
+async function toggleShuffle(categoryId, itemId, isChecked, event, explicitQuizId = null) {
     if (event) event.stopPropagation();
     try {
-        await fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}/${itemId}.json`, { method: 'PATCH', body: JSON.stringify({ isShuffled: isChecked }) });
-        await fetch(`${FIREBASE_DB_URL}/quizzes/${itemId}.json`, { method: 'PATCH', body: JSON.stringify({ isShuffled: isChecked }) });
+        const client = getPortalAdminClient();
+        if (client) {
+            const targetQuizId = resolveQuizIdFromCardItem(itemId, explicitQuizId);
+            await client.from('custom_links').update({ is_shuffled: isChecked }).match({ id: itemId, category_id: categoryId });
+            if (targetQuizId) {
+                await client.from('quizzes').update({ is_shuffled: isChecked }).match({ id: targetQuizId });
+                clearLocalExamQuizCache(targetQuizId);
+            }
+        }
     } catch(e) { alert("❌ Lỗi đổi trạng thái đảo đề!"); }
 }
 
@@ -716,63 +1018,108 @@ async function selectItemAvatar(categoryId, itemId, avatarUrl, event) {
     closeAvatarPopover(itemId, event);
 
     try {
-        await fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}/${itemId}.json`, {
-            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatar: avatarUrl })
-        });
+        const client = getPortalAdminClient();
+        await client.from('custom_links').update({ avatar: avatarUrl }).match({ id: itemId, category_id: categoryId });
         window.location.reload();
-    } catch(e) { alert("❌ Lỗi khi đổi avatar: " + e.message); }
+    } catch(e) { alert("❌ Lỗi đổi avatar: " + e.message); }
 }
 
 async function changeAvatarSize(categoryId, itemId, sizePx, event) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
     try {
-        await fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}/${itemId}.json`, {
-            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatarSize: sizePx })
-        });
+        const client = getPortalAdminClient();
+        await client.from('custom_links').update({ avatar_size: sizePx }).match({ id: itemId, category_id: categoryId });
         window.location.reload();
-    } catch(e) { alert("❌ Lỗi khi đổi cỡ avatar: " + e.message); }
+    } catch(e) { alert("❌ Lỗi đổi cỡ avatar: " + e.message); }
 }
 
-function triggerItemAvatarUploadPC(categoryId, itemId, event) {
+// =========================================================
+// QUẢN LÝ CẤU HÌNH LẮNG NGHE REALTIME
+// =========================================================
+
+const DEFAULT_REALTIME_CONFIG = {
+    watchOnlineCount: true,
+    watchForceSubmit: true,
+    watchTimeConfig: true,
+    watchImageSync: true,
+    pingIntervalSec: 30
+};
+
+async function openRealtimeConfigModal(event) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
-    currentTargetAvatarItemId = itemId;
-    currentTargetAvatarCatId = categoryId;
-    const fileInput = document.getElementById("reminder-custom-avatar-input");
-    if (fileInput) { fileInput.value = ""; fileInput.click(); }
-}
+    const modal = document.getElementById("realtime-config-modal");
+    if (!modal) return;
 
-async function handleReminderCustomAvatarUploaded(fileInput) {
-    if (!fileInput.files || fileInput.files.length === 0 || !currentTargetAvatarItemId) return;
-    const file = fileInput.files[0];
-    const itemId = currentTargetAvatarItemId;
-    const categoryId = currentTargetAvatarCatId || "nhac-nho";
+    modal.style.display = "flex";
 
-    if (!GOOGLE_DRIVE_UPLOAD_GAS_URL || GOOGLE_DRIVE_UPLOAD_GAS_URL.includes("DÁN_URL")) {
-        alert("⚠️ Bạn chưa cấu hình GOOGLE_DRIVE_UPLOAD_GAS_URL trong app-config.js!");
-        return;
+    let cfg = { ...DEFAULT_REALTIME_CONFIG };
+    try {
+        const raw = localStorage.getItem("exam_realtime_config");
+        if (raw) cfg = { ...cfg, ...JSON.parse(raw) };
+    } catch(e) {}
+
+    const client = getPortalAdminClient();
+    if (client) {
+        try {
+            const { data } = await client.from('app_key_values').select('value').eq('key', 'exam_realtime_config').single();
+            if (data && data.value) cfg = { ...cfg, ...data.value };
+        } catch(e) {}
     }
 
-    const reader = new FileReader();
-    reader.onload = async function(e) {
-        try {
-            let base64Data = e.target.result.split(',')[1];
-            let mimeType = file.type || "image/jpeg";
+    const chkOnline = document.getElementById("cfg-watch-online");
+    const chkForce = document.getElementById("cfg-watch-forcesubmit");
+    const chkTime = document.getElementById("cfg-watch-timeconfig");
+    const chkImg = document.getElementById("cfg-watch-imagesync");
+    const selPing = document.getElementById("cfg-ping-interval");
 
-            const res = await fetch(GOOGLE_DRIVE_UPLOAD_GAS_URL, {
-                method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ filename: file.name, mimeType: mimeType, base64: base64Data })
-            });
-
-            const result = await res.json();
-            if (result.status === "success" && result.fileUrl) {
-                const directImgUrl = toDirectGoogleDriveImageUrl(result.fileUrl);
-                await fetch(`${FIREBASE_DB_URL}/custom_links/${categoryId}/${itemId}.json`, {
-                    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatar: directImgUrl })
-                });
-                alert("🎉 Đã tải ảnh avatar từ máy tính lên Google Drive và cập nhật thành công!");
-                window.location.reload();
-            } else { throw new Error(result.message || "Lỗi tải ảnh lên Google Drive!"); }
-        } catch(err) { alert("❌ Lỗi upload ảnh avatar: " + err.message); }
-    };
-    reader.readAsDataURL(file);
+    if (chkOnline) chkOnline.checked = !!cfg.watchOnlineCount;
+    if (chkForce) chkForce.checked = !!cfg.watchForceSubmit;
+    if (chkTime) chkTime.checked = !!cfg.watchTimeConfig;
+    if (chkImg) chkImg.checked = !!cfg.watchImageSync;
+    if (selPing) selPing.value = String(cfg.pingIntervalSec !== undefined ? cfg.pingIntervalSec : 30);
 }
+
+function closeRealtimeConfigModal() {
+    const modal = document.getElementById("realtime-config-modal");
+    if (modal) modal.style.display = "none";
+}
+
+async function saveRealtimeConfigToCloud() {
+    const btn = document.getElementById("btn-save-rt-cfg");
+    if (btn) { btn.disabled = true; btn.innerText = "⏳ Đang lưu..."; }
+
+    const newConfig = {
+        watchOnlineCount: document.getElementById("cfg-watch-online").checked,
+        watchForceSubmit: document.getElementById("cfg-watch-forcesubmit").checked,
+        watchTimeConfig: document.getElementById("cfg-watch-timeconfig").checked,
+        watchImageSync: document.getElementById("cfg-watch-imagesync").checked,
+        pingIntervalSec: parseInt(document.getElementById("cfg-ping-interval").value, 10),
+        updatedAt: Date.now()
+    };
+
+    try {
+        localStorage.setItem("exam_realtime_config", JSON.stringify(newConfig));
+        const client = getPortalAdminClient();
+        if (client) {
+            await client.from('app_key_values').upsert({
+                key: 'exam_realtime_config',
+                value: newConfig
+            });
+        }
+        alert("🎉 ĐÃ LƯU CẤU HÌNH LẮNG NGHE THÀNH CÔNG!\n\nToàn bộ máy học sinh khi vào thi sẽ tự động áp dụng cấu hình này.");
+        closeRealtimeConfigModal();
+    } catch(err) {
+        alert("❌ Lỗi khi lưu cấu hình: " + err.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerText = "💾 Lưu cài đặt"; }
+    }
+}
+
+window.handleSiteRedirectToggle = handleSiteRedirectToggle;
+window.saveSiteRedirectUrl = saveSiteRedirectUrl;
+window.updateRedirectUIElements = updateRedirectUIElements;
+window.openEditMinutesModal = openEditMinutesModal;
+window.openEditScheduleModal = openEditScheduleModal;
+window.openRealtimeConfigModal = openRealtimeConfigModal;
+window.closeRealtimeConfigModal = closeRealtimeConfigModal;
+window.saveRealtimeConfigToCloud = saveRealtimeConfigToCloud;

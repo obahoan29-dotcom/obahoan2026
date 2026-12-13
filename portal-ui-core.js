@@ -1,6 +1,5 @@
 // =========================================================
-// FILE: portal-ui-core.js
-// QUẢN LÝ GIAO DIỆN CHÍNH, KHỞI TẠO, MENU DÂN TRÍ & THU GỌN
+// FILE: portal-ui-core.js (BẢN SUPABASE TỐI ƯU HIỂN THỊ TỨC THÌ 0s, CHỐNG NHẤP NHÁY & TIẾT KIỆM EGRESS)
 // =========================================================
 
 let activeDayThemCatId = null;
@@ -14,6 +13,8 @@ let currentTargetAvatarItemId = null;
 let currentTargetAvatarCatId = "nhac-nho";
 
 const categoryExpandedState = {};
+
+const PORTAL_LINKS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 phút cache cho học sinh qua localStorage
 
 const DEFAULT_PADLET_LINKS = [
     {
@@ -75,15 +76,13 @@ document.addEventListener("DOMContentLoaded", async function() {
     const padletCat = CHINH_KHOA_CATEGORIES.find(c => c.id === "tu-luan-padlet");
     if (padletCat) padletCat.links = [...DEFAULT_PADLET_LINKS];
 
-    try {
-        const rawCachedLinks = safeLocal.getItem("cached_custom_links");
-        if (rawCachedLinks) {
-            applyCustomLinksToCategories(JSON.parse(rawCachedLinks));
-        }
-    } catch(e) {}
-
+    // 1. NẠP DỮ LIỆU TỪ CACHE ĐỂ HIỂN THỊ NGAY LẬP TỨC 0s
+    loadDataFromCache();
     refreshAllViews();
-    await loadDataFromFirebase();
+
+    // 2. NẠP DỮ LIỆU TỪ SUPABASE (CHỈ VẼ LẠI DOM NẾU DỮ LIỆU THỰC SỰ THAY ĐỔI -> HẾT NHẤP NHÁY 1 PHÁT)
+    await loadDataFromSupabase();
+    
     if (typeof initSiteVisitTracker === "function") initSiteVisitTracker();
 });
 
@@ -109,145 +108,238 @@ function initBannerAndAvatars() {
 function sortLinksNewestFirst(linksArray) {
     if (!Array.isArray(linksArray)) return [];
     return linksArray.sort((a, b) => {
-        let tA = a.timestamp || parseDateString(a.date) || 0;
-        let tB = b.timestamp || parseDateString(b.date) || 0;
+        let tA = a.timestamp || (typeof parseDateString === 'function' ? parseDateString(a.date) : 0) || 0;
+        let tB = b.timestamp || (typeof parseDateString === 'function' ? parseDateString(b.date) : 0) || 0;
         if (tB !== tA) return tB - tA;
         return (a.title || "").localeCompare(b.title || "");
     });
 }
 
-function applyCustomLinksToCategories(customLinksData) {
-    if (!customLinksData || typeof customLinksData !== "object") return;
+function processLinksData(links) {
+    if (!Array.isArray(links)) return;
+    const grouped = {};
+    links.forEach(item => {
+        const cat = item.category_id || item.categoryId;
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push({
+            id: item.id,
+            firebaseId: item.id,
+            categoryId: cat,
+            title: item.title,
+            date: item.date,
+            url: item.url,
+            badgeText: item.badge_text || item.badgeText || "NONE",
+            isHot: item.is_hot !== undefined ? item.is_hot : item.isHot,
+            isDoc: item.is_doc !== undefined ? item.is_doc : item.isDoc,
+            avatar: item.avatar,
+            avatarSize: item.avatar_size || item.avatarSize || 48,
+            timestamp: item.timestamp,
+            isShuffled: item.is_shuffled !== undefined ? item.is_shuffled : item.isShuffled,
+            allowFree: item.allow_free !== undefined ? item.allow_free : item.allowFree,
+            scoringConfig: item.scoring_config || item.scoringConfig,
+            timeLimitMinutes: item.time_limit_minutes || item.timeLimitMinutes,
+            examStartTimeStr: item.exam_start_time_str || item.examStartTimeStr,
+            examEndTimeStr: item.exam_end_time_str || item.examEndTimeStr,
+            resultMode: item.result_mode || item.resultMode,
+            allowReviewOriginal: item.allow_review_original !== undefined ? item.allow_review_original : item.allowReviewOriginal,
+            showOnlineCount: item.show_online_count !== undefined ? item.show_online_count : item.showOnlineCount,
+            allowExportExam: item.allow_export_exam !== undefined ? item.allow_export_exam : item.allowExportExam,
+            articleTitle: item.article_title || item.articleTitle || item.title,
+            author: item.author || "Thầy Hoan",
+            articleTime: item.article_time || item.articleTime || "",
+            sapo: item.sapo || "",
+            articleImg: item.article_img || item.articleImg || "",
+            articleImgCaption: item.article_img_caption || item.articleImgCaption || "",
+            articleBody: item.article_body || item.articleBody || ""
+        });
+    });
 
-    if (customLinksData["nhac-nho"]) {
-        const rLinks = Object.keys(customLinksData["nhac-nho"]).map(k => ({
-            id: k, firebaseId: k, ...customLinksData["nhac-nho"][k], categoryId: "nhac-nho", isDoc: true
-        })).filter(l => l && l.title && l.title !== "undefined");
-        if (rLinks.length > 0) REMINDER_CATEGORY.links = sortLinksNewestFirst(rLinks);
-    }
+    REMINDER_CATEGORY.links = grouped["nhac-nho"] ? sortLinksNewestFirst(grouped["nhac-nho"]) : [];
+    KHO_TAI_LIEU_FOLDER.links = grouped["kho-tai-lieu"] ? sortLinksNewestFirst(grouped["kho-tai-lieu"]) : [];
 
     [...DAY_THEM_CATEGORIES, ...CHINH_KHOA_CATEGORIES].forEach(cat => {
         if (cat.id === "tu-luan-padlet") {
-            let customPadlet = [];
-            if (customLinksData[cat.id]) {
-                customPadlet = Object.keys(customLinksData[cat.id]).map(k => ({
-                    id: k, firebaseId: k, ...customLinksData[cat.id][k], categoryId: cat.id
-                })).filter(l => l && l.title && l.title !== "undefined" && String(l.title).trim() !== "");
-            }
-            cat.links = customPadlet.length > 0 ? sortLinksNewestFirst(customPadlet) : [...DEFAULT_PADLET_LINKS];
-            return;
-        }
-
-        if (customLinksData[cat.id]) {
-            let list = Object.keys(customLinksData[cat.id]).map(k => ({
-                id: k, firebaseId: k, ...customLinksData[cat.id][k], categoryId: cat.id
-            })).filter(l => l && l.title && l.title !== "undefined" && String(l.title).trim() !== "");
-            cat.links = sortLinksNewestFirst(list);
-        } else if (cat.links) {
-            cat.links = sortLinksNewestFirst(cat.links);
+            cat.links = grouped[cat.id] && grouped[cat.id].length > 0 
+                ? sortLinksNewestFirst(grouped[cat.id]) 
+                : [...DEFAULT_PADLET_LINKS];
+        } else {
+            cat.links = grouped[cat.id] ? sortLinksNewestFirst(grouped[cat.id]) : [];
         }
     });
+}
 
-    if (customLinksData["kho-tai-lieu"]) {
-        let list = Object.keys(customLinksData["kho-tai-lieu"]).map(k => ({
-            id: k, firebaseId: k, ...customLinksData["kho-tai-lieu"][k], categoryId: "kho-tai-lieu"
-        })).filter(l => l && l.title && l.title !== "undefined");
-        KHO_TAI_LIEU_FOLDER.links = sortLinksNewestFirst(list);
+function buildLinksSnapshotSignature(links) {
+    if (!Array.isArray(links)) return "";
+    try {
+        const normalized = [...links].sort((a, b) => String(a && a.id || "").localeCompare(String(b && b.id || "")));
+        return JSON.stringify(normalized);
+    } catch (e) {
+        return "";
     }
 }
 
-async function loadDataFromFirebase() {
+function loadDataFromCache() {
     try {
-        const [linksRes, metaRes] = await Promise.all([
-            fetch(`${FIREBASE_DB_URL}/custom_links.json`).catch(() => null),
-            fetch(`${FIREBASE_DB_URL}/site_meta.json`).catch(() => null)
+        const cachedLinks = safeLocal.getItem("cached_custom_links");
+        if (cachedLinks) {
+            processLinksData(JSON.parse(cachedLinks));
+        }
+        const cachedTitle = safeLocal.getItem("cached_reminder_title");
+        if (cachedTitle) {
+            REMINDER_SECTION_TITLE = cachedTitle;
+        }
+    } catch (e) {}
+}
+
+function handleAutoOpenLoginExamFromUrl() {
+    try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const loginExamId = urlParams.get("login_exam");
+        const catParam = urlParams.get("cat") || "";
+        if (!loginExamId) return;
+
+        let foundItem = null;
+        let foundCatId = catParam || "";
+
+        const allCats = [...DAY_THEM_CATEGORIES, ...CHINH_KHOA_CATEGORIES, KHO_TAI_LIEU_FOLDER];
+
+        if (catParam) {
+            const targetCat = allCats.find(c => c.id === catParam);
+            if (targetCat && Array.isArray(targetCat.links)) {
+                foundItem = targetCat.links.find(l => {
+                    const qId = (typeof extractQuizIdFromItem === 'function') ? extractQuizIdFromItem(l) : null;
+                    return (qId === loginExamId || l.id === loginExamId || l.firebaseId === loginExamId);
+                });
+                if (foundItem) foundCatId = targetCat.id;
+            }
+        }
+
+        if (!foundItem) {
+            for (const c of allCats) {
+                if (!c || !Array.isArray(c.links)) continue;
+                const match = c.links.find(l => {
+                    const qId = (typeof extractQuizIdFromItem === 'function') ? extractQuizIdFromItem(l) : null;
+                    return (qId === loginExamId || l.id === loginExamId || l.firebaseId === loginExamId);
+                });
+                if (match) {
+                    foundItem = match;
+                    foundCatId = c.id;
+                    break;
+                }
+            }
+        }
+
+        if (foundItem) {
+            const dayCat = DAY_THEM_CATEGORIES.find(c => c.id === foundCatId);
+            const ckCat = CHINH_KHOA_CATEGORIES.find(c => c.id === foundCatId);
+            if (dayCat) {
+                activeDayThemCatId = foundCatId;
+            } else if (ckCat) {
+                if (ckCat.row === 1) activeChinhKhoaRow1CatId = foundCatId;
+                else activeChinhKhoaRow2CatId = foundCatId;
+            }
+            refreshAllViews();
+
+            if (typeof openStudentLoginModal === "function") {
+                openStudentLoginModal(foundItem, foundCatId);
+            }
+
+            try {
+                const cleanUrl = new URL(window.location.href);
+                cleanUrl.searchParams.delete("login_exam");
+                cleanUrl.searchParams.delete("cat");
+                window.history.replaceState({}, "", cleanUrl.toString());
+            } catch(e) {}
+        }
+    } catch(e) {
+        console.warn("Lỗi tự động mở modal đăng nhập từ URL:", e);
+    }
+}
+
+async function loadDataFromSupabase() {
+    const client = (typeof getSupabaseClient === 'function') ? getSupabaseClient() : supabaseClient;
+    if (!client) {
+        setTimeout(loadDataFromSupabase, 500);
+        return;
+    }
+
+    const isAdminNow = (typeof checkAdminSessionValidity === "function") ? checkAdminSessionValidity() : Boolean(isAdminLoggedIn);
+    const hasLoginExamParam = new URLSearchParams(window.location.search).has("login_exam");
+
+    // Nếu học sinh vừa đồng bộ trang chủ trong vòng 5 phút và đã có cache -> dùng luôn, tiết kiệm băng thông Egress
+    try {
+        const syncedAt = parseInt(safeLocal.getItem("portal_links_synced_at") || safeSession.getItem("portal_links_synced_at") || "0", 10);
+        const hasCachedLinks = Boolean(safeLocal.getItem("cached_custom_links"));
+        if (!isAdminNow && !hasLoginExamParam && hasCachedLinks && syncedAt > 0 && (Date.now() - syncedAt) < PORTAL_LINKS_CACHE_TTL_MS) {
+            if (window.__siteRedirectPromise) {
+                try { await window.__siteRedirectPromise; } catch(e) {}
+            }
+            if (typeof updateRedirectUIElements === 'function') updateRedirectUIElements();
+            return;
+        }
+    } catch(e) {}
+
+    let prevSig = "";
+    let prevTitle = "";
+    try {
+        const oldRaw = safeLocal.getItem("cached_custom_links");
+        if (oldRaw) prevSig = buildLinksSnapshotSignature(JSON.parse(oldRaw));
+        prevTitle = safeLocal.getItem("cached_reminder_title") || "";
+    } catch (e) {}
+
+    try {
+        const [{ data: links, error: lErr }, metaRes] = await Promise.all([
+            client.from('custom_links').select('*'),
+            client.from('app_key_values').select('value').eq('key', 'site_meta').maybeSingle()
         ]);
 
-        let customLinksData = linksRes && linksRes.ok ? await linksRes.json() : null;
-        let siteMetaData = metaRes && metaRes.ok ? await metaRes.json() : null;
-
-        if (siteMetaData && siteMetaData.reminderTitle) {
-            REMINDER_SECTION_TITLE = siteMetaData.reminderTitle;
+        if (lErr) {
+            console.error("Lỗi đọc dữ liệu custom_links từ Supabase:", lErr.message);
+            return;
         }
 
-        if (customLinksData && typeof customLinksData === "object") {
-            try {
-                safeLocal.setItem("cached_custom_links", JSON.stringify(customLinksData));
-            } catch(e) {}
+        let hasDataChange = false;
 
-            applyCustomLinksToCategories(customLinksData);
+        if (Array.isArray(links)) {
+            const newSig = buildLinksSnapshotSignature(links);
+            if (!prevSig || newSig !== prevSig) {
+                hasDataChange = true;
+            }
+            try {
+                const nowStr = String(Date.now());
+                safeLocal.setItem("cached_custom_links", JSON.stringify(links));
+                safeLocal.setItem("portal_links_synced_at", nowStr);
+                safeSession.setItem("portal_links_synced_at", nowStr);
+            } catch(e) {}
+            if (hasDataChange) {
+                processLinksData(links);
+            }
+        }
+
+        if (metaRes && metaRes.data && metaRes.data.value && metaRes.data.value.reminderTitle) {
+            const incomingTitle = metaRes.data.value.reminderTitle;
+            if (incomingTitle !== prevTitle || incomingTitle !== REMINDER_SECTION_TITLE) {
+                REMINDER_SECTION_TITLE = incomingTitle;
+                safeLocal.setItem("cached_reminder_title", REMINDER_SECTION_TITLE);
+                hasDataChange = true;
+            }
+        }
+
+        // Tái sử dụng kết quả site_redirect_config đã fetch trong app-config.js (không query lần 2)
+        if (window.__siteRedirectPromise) {
+            try { await window.__siteRedirectPromise; } catch(e) {}
+        }
+
+        if (typeof updateRedirectUIElements === 'function') {
+            updateRedirectUIElements();
+        }
+
+        if (hasDataChange) {
             refreshAllViews();
         }
-
-        const activeQuizIds = new Set();
-        [...DAY_THEM_CATEGORIES, ...CHINH_KHOA_CATEGORIES, KHO_TAI_LIEU_FOLDER].forEach(cat => {
-            if (cat.links) {
-                cat.links.forEach(l => {
-                    if (!l.isDoc) {
-                        const qId = extractQuizIdFromItem(l);
-                        if (qId) activeQuizIds.add(qId);
-                    }
-                });
-            }
-        });
-
-        if (activeQuizIds.size > 0) {
-            let hasConfigUpdates = false;
-            await Promise.all(Array.from(activeQuizIds).map(async (qId) => {
-                try {
-                    const [qRes, cfgRes] = await Promise.all([
-                        fetch(`${FIREBASE_DB_URL}/quizzes/${qId}.json`).catch(() => null),
-                        fetch(`${FIREBASE_DB_URL}/exam_configs/${qId}.json`).catch(() => null)
-                    ]);
-
-                    const qData = qRes && qRes.ok ? await qRes.json().catch(() => null) : null;
-                    const cfg = cfgRes && cfgRes.ok ? await cfgRes.json().catch(() => null) : null;
-
-                    const allCats = [...DAY_THEM_CATEGORIES, ...CHINH_KHOA_CATEGORIES, KHO_TAI_LIEU_FOLDER];
-                    allCats.forEach(cat => {
-                        (cat.links || []).forEach(l => {
-                            if (extractQuizIdFromItem(l) === qId) {
-                                if (qData) {
-                                    if (qData.timeLimitMinutes !== undefined && qData.timeLimitMinutes !== "") {
-                                        l.timeLimitMinutes = qData.timeLimitMinutes;
-                                    }
-                                    if (qData.examStartTimeStr) l.examStartTimeStr = qData.examStartTimeStr;
-                                    if (qData.examEndTimeStr) l.examEndTimeStr = qData.examEndTimeStr;
-                                    if (qData.allowFree !== undefined) l.allowFree = qData.allowFree;
-                                    if (qData.resultMode !== undefined) l.resultMode = qData.resultMode;
-                                    if (qData.allowReviewOriginal !== undefined) l.allowReviewOriginal = qData.allowReviewOriginal;
-                                    if (qData.showOnlineCount !== undefined) l.showOnlineCount = qData.showOnlineCount;
-                                    if (qData.allowExportExam !== undefined) l.allowExportExam = qData.allowExportExam;
-                                    if (qData.maDe) l.maDe = qData.maDe;
-                                    hasConfigUpdates = true;
-                                }
-
-                                if (cfg) {
-                                    if (cfg.timeLimitMinutes !== undefined && cfg.timeLimitMinutes !== "") {
-                                        l.timeLimitMinutes = cfg.timeLimitMinutes;
-                                    }
-                                    if (cfg.examStartTimeStr) l.examStartTimeStr = cfg.examStartTimeStr;
-                                    if (cfg.examEndTimeStr) l.examEndTimeStr = cfg.examEndTimeStr;
-                                    if (cfg.allowFree !== undefined) l.allowFree = cfg.allowFree;
-                                    if (cfg.resultMode !== undefined) l.resultMode = cfg.resultMode;
-                                    if (cfg.allowReviewOriginal !== undefined) l.allowReviewOriginal = cfg.allowReviewOriginal;
-                                    if (cfg.showOnlineCount !== undefined) l.showOnlineCount = cfg.showOnlineCount;
-                                    if (cfg.allowExportExam !== undefined) l.allowExportExam = cfg.allowExportExam;
-                                    hasConfigUpdates = true;
-                                }
-                            }
-                        });
-                    });
-                } catch(e) {}
-            }));
-
-            if (hasConfigUpdates) {
-                refreshAllViews();
-            }
-        }
-    } catch (e) {
-        console.warn("Lỗi tải dữ liệu Firebase:", e);
-        refreshAllViews();
+        handleAutoOpenLoginExamFromUrl();
+    } catch(e) {
+        console.warn("Lỗi nạp dữ liệu Supabase:", e);
     }
 }
 
@@ -259,10 +351,23 @@ function refreshAllViews() {
     renderKhoTaiLieuSection();
     renderNewsSection();
 
+    const isAdminNow = (typeof checkAdminSessionValidity === "function")
+        ? checkAdminSessionValidity()
+        : Boolean(isAdminLoggedIn);
+
     const gear = document.getElementById("gear-btn");
     if (gear) {
-        if (isAdminLoggedIn) gear.classList.add("active-gear");
+        if (isAdminNow) gear.classList.add("active-gear");
         else gear.classList.remove("active-gear");
+    }
+
+    const qbankWrappers = document.querySelectorAll(".qbank-dropdown-wrapper");
+    qbankWrappers.forEach(wrap => {
+        wrap.style.display = isAdminNow ? "inline-flex" : "none";
+    });
+
+    if (typeof updateRedirectUIElements === 'function') {
+        updateRedirectUIElements();
     }
 }
 
@@ -331,7 +436,9 @@ function renderLinksWithFold(container, links, categoryId, visibleLimit = 2) {
 
     const firstPortion = sortedLinks.slice(0, visibleLimit);
     firstPortion.forEach(item => {
-        container.appendChild(createItemCardElement(item, categoryId));
+        if (typeof createItemCardElement === 'function') {
+            container.appendChild(createItemCardElement(item, categoryId));
+        }
     });
 
     if (total > visibleLimit) {
@@ -353,7 +460,9 @@ function renderLinksWithFold(container, links, categoryId, visibleLimit = 2) {
         hiddenBox.style.width = "100%";
 
         remainingLinks.forEach(item => {
-            hiddenBox.appendChild(createItemCardElement(item, categoryId));
+            if (typeof createItemCardElement === 'function') {
+                hiddenBox.appendChild(createItemCardElement(item, categoryId));
+            }
         });
 
         const toggleBtn = document.createElement("button");

@@ -2,23 +2,23 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     
-    <title>Kho Đề Thi & Tài Liệu - Máy Chủ 02 (Dự Phòng)</title>
-    <!-- FAVICON: Logo chữ H in hoa 3 màu sặc sỡ -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231e293b'/%3E%3Cpath d='M30 25v50' stroke='%2300E5FF' stroke-width='14' stroke-linecap='round'/%3E%3Cpath d='M70 25v50' stroke='%23FF007F' stroke-width='14' stroke-linecap='round'/%3E%3Cpath d='M30 50h40' stroke='%23FFEA00' stroke-width='14' stroke-linecap='round'/%3E%3C/svg%3E">
+    <title>Kho đề thi & tài liệu trực tuyến</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='neonFlow' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%2300E5FF'/%3E%3Cstop offset='25%25' stop-color='%2310B981'/%3E%3Cstop offset='50%25' stop-color='%23FFEA00'/%3E%3Cstop offset='75%25' stop-color='%23FF007F'/%3E%3Cstop offset='100%25' stop-color='%238B5CF6'/%3E%3C/linearGradient%3E%3Cfilter id='glow' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeDropShadow dx='0' dy='2' stdDeviation='3' flood-color='%23FF007F' flood-opacity='0.6'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='%230f172a' stroke='%23334155' stroke-width='2'/%3E%3Cpath d='M28,82 C34,80 32,50 33,28 C33,18 48,12 66,16 C82,20 84,40 68,52 C52,61 32,54 32,54' fill='none' stroke='url(%23neonFlow)' stroke-width='13' stroke-linecap='round' stroke-linejoin='round' filter='url(%23glow)'/%3E%3Cpath d='M25,82 Q32,80 35,76' fill='none' stroke='%2300E5FF' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M72,20 L74,25 L79,27 L74,29 L72,34 L70,29 L65,27 L70,25 Z' fill='%23FFFFFF' opacity='0.95'/%3E%3Cpath d='M30,34 L31,37 L34,38 L31,39 L30,42 L29,39 L26,38 L29,37 Z' fill='%23FFEA00' opacity='0.9'/%3E%3Ccircle cx='76' cy='46' r='2.5' fill='%23FFFFFF' opacity='0.8'/%3E%3C/svg%3E">
 
-    <!-- Font chữ chuẩn -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <!-- CSS Giao diện phân tách chuẩn -->
     <link rel="stylesheet" href="style-base.css">
     <link rel="stylesheet" href="style-modals.css">
+
+    <!-- CSS NGÂN HÀNG ĐỀ & BIÊN SOẠN MA TRẬN 3 CỘT -->
+    <link rel="stylesheet" href="ngan-hang-de.css">
 
     <style>
         .btn-upload-json-backup {
@@ -77,57 +77,219 @@
             filter: brightness(0.92);
         }
 
+        .btn-open-file-explorer {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 5px 11px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.32);
+            transition: all 0.15s ease;
+            text-decoration: none;
+        }
+        .btn-open-file-explorer:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.4);
+        }
+        .btn-open-file-explorer:active {
+            transform: translateY(2px) scale(0.96);
+        }
+
+        .btn-admin-header-tool {
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 5px 11px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .btn-admin-header-tool:hover {
+            filter: brightness(1.12);
+            transform: translateY(-1px);
+        }
+        .btn-admin-header-tool:active {
+            transform: translateY(2px) scale(0.96);
+        }
+
+        .btn-cat-quick {
+            background: #ffffff;
+            border: 1.2px solid #cbd5e1;
+            color: #334155;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .btn-cat-quick:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+            color: #0f172a;
+        }
+        .cat-quick-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .mini-switch {
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            display: inline-block;
+            width: 32px !important;
+            height: 18px !important;
+            margin: 0 2px !important;
+        }
+        .mini-switch input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            margin: 0;
+            cursor: pointer;
+            z-index: 5;
+            pointer-events: auto !important;
+        }
+        .mini-switch .slider-toggle {
+            pointer-events: none;
+        }
+
         @media (max-width: 640px) {
             .btn-upload-json-backup, .btn-auto-collect-drafts {
                 font-size: 11px !important;
                 padding: 6px 10px !important;
             }
         }
+
+        @supports (-webkit-touch-callout: none) {
+            input[type="text"],
+            input[type="password"],
+            input[type="number"],
+            .st-input-field,
+            .auth-input,
+            .tuluan-search-box {
+                font-size: 16px !important;
+            }
+            .move-modal-overlay,
+            .result-fullscreen-modal,
+            .visit-stats-modal-overlay,
+            .dantri-article-modal,
+            .tuluan-lightbox-overlay,
+            .qbank-modal-overlay {
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                background: rgba(15, 23, 42, 0.92) !important;
+            }
+            .student-login-box {
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                background: rgba(255, 255, 255, 0.88) !important;
+                transform: translateZ(0);
+            }
+            .auth-container,
+            .admin-popover-panel,
+            .tuluan-modal-card,
+            .qbank-modal-container {
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                background: #ffffff !important;
+                transform: translateZ(0); 
+            }
+        }
     </style>
 
     <!-- Thư viện SheetJS xuất Excel .xlsx -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-    <!-- Thư viện Chart.js vẽ biểu đồ hình cột thống kê điểm -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <!-- TẬP TIN DỮ LIỆU TÀI KHOẢN HỌC SINH -->
-    <script src="accounts-data.js"></script>
+    <script>
+        window.MathJax = { 
+            tex: { 
+                inlineMath: [['$', '$'], ['\\(', '\\)']], 
+                displayMath: [['$$', '$$'], ['\\[', '\\]']], 
+                processEscapes: true 
+            },
+            svg: {
+                scale: 1.05,
+                displayAlign: 'center',
+                fontCache: 'global'
+            },
+            options: { 
+                enableMenu: false 
+            } 
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 
-    <!-- CÁC MODULE JAVASCRIPT HỆ THỐNG PHÂN THEO NHIỆM VỤ -->
+    <script src="accounts-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- CÁC MODULE JAVASCRIPT -->
     <script src="app-config.js"></script>
     <script src="app-utils.js"></script>
-    <!-- MODULE BIỂU ĐIỂM ĐỀ THI MỚI TẠO -->
     <script src="portal-exam-scoring.js"></script>
     <script src="portal-analytics.js"></script>
+    <script src="student-exam-flow.js"></script>
     <script src="portal-auth.js"></script>
     <script src="portal-admin.js"></script>
-    <!-- MODULE DỌN DẸP DATABASE FIREBASE AN TOÀN -->
     <script src="portal-db-cleanup.js"></script>
-    
-    <!-- MODULE BẢNG KẾT QUẢ THI ĐÃ TÁCH NHỎ -->
     <script src="portal-results-core.js"></script>
     <script src="portal-results-table.js"></script>
     <script src="portal-results-stats.js"></script>
     <script src="portal-results-regrade.js"></script>
-    
-    <!-- MODULE GIAO DIỆN, BÀI BÁO & NỘP TỰ LUẬN DRIVE 5TB MỚI -->
-    <script src="portal-tuluan.js"></script>
+    <script src="portal-results-enhancements.js"></script>
+    <script src="portal-results-cheat-inspector.js"></script>
+    <script src="portal-tuluan-core.js"></script>
+    <script src="portal-tuluan-admin.js"></script>
+    <script src="portal-tuluan-upload.js"></script>
+    <script src="portal-tuluan-table.js"></script>
+    <script src="portal-tuluan-lightbox.js"></script>
     <script src="portal-ui-core.js"></script>
     <script src="portal-ui-cards.js"></script>
     <script src="portal-ui-article.js"></script>
     <script src="portal-exam-printer.js"></script>
+
+    <!-- JS SOI ĐỀ THỜI GIAN THỰC (3 MODULE CON) -->
+    <script src="soide-core-modal.js"></script>
+    <script src="soide-editor-preview.js"></script>
+    <script src="soide-actions-cloud.js"></script>
+
+    <!-- JS QUẢN LÝ ẢNH THÔNG MINH & KHÓA CỨNG ẢNH THEO TỪNG CÂU -->
+    <script src="question-image-helper.js"></script>
+
+    <!-- JS NGÂN HÀNG ĐỀ & BIÊN SOẠN MA TRẬN 3 CỘT (4 MODULE CON + MODULE NÂNG CẤP) -->
+    <script src="qbank-image-backup.js"></script>
+    <script src="qbank-core-sync.js"></script>
+    <script src="qbank-tree-questions.js"></script>
+    <script src="qbank-mid-editor.js"></script>
+    <script src="qbank-export-bank.js"></script>
+    <script src="qbank-preview-pagination.js"></script>
+    <script src="qbank-preview-pdf-exporter.js"></script>
+    <!-- CẦU NỐI AUTO PDF MODAL -> KHO CHỜ XẾP -->
+    <script src="qbank-auto-pdf-bridge.js"></script>
+    <!-- MODULE MỚI: SỬA CÂU / TRANG Ở CỘT GIỮA -->
+    <script src="qbank-page-edit-tools.js"></script>
 </head>
 <body>
 
-<!-- BIỂU TƯỢNG ĐÈN TRUNG THU -->
-<div class="mid-autumn-badge" title="Tết Trung Thu Vui Vẻ - Đêm Hội Trăng Rằm! 🏮">
-    <div class="lantern-stick"></div>
-    <div class="lantern-string"></div>
-    <span class="mid-autumn-icon">🏮</span>
-</div>
-
-<!-- NÚT NỔI HIỂN THỊ SỐ LƯỢT TRUY CẬP HÔM NAY -->
 <div class="site-visit-badge" id="site-visit-badge" onclick="toggleVisitStatsModal(event)" title="Nhấn để xem chi tiết thống kê lượt truy cập">
     <div class="visit-pulse-dot"></div>
     <span class="visit-icon">👁️</span>
@@ -137,18 +299,16 @@
 </div>
 
 <div class="container" id="app">
-    <!-- BANNER ĐẦU TRANG -->
     <div class="top-banner-box">
         <div class="top-banner-img-wrap">
             <img id="top-banner-img" class="top-banner-img" src="" alt="Banner Top">
             <div class="banner-overlay"></div>
         </div>
         <img id="web-avatar-img" class="banner-avatar" src="" alt="Avatar Web">
-        <div class="banner-title">Kho đề thi & tài liệu trực tuyến</div>
+        <div class="banner-title">Kho đề thi & tài liệu trực tuyến (main)</div>
         <div class="banner-rocket">🚀</div>
         <div class="banner-watermark">Obahoan</div>
         
-        <!-- KHU VỰC ĐIỀU KHIỂN QUẢN TRỊ -->
         <div class="admin-controls-wrapper">
             <div class="auth-container" id="auth-container">
                 <div class="auth-input-wrapper">
@@ -168,151 +328,207 @@
                 <button class="auth-btn" onclick="checkAdminPassword()">VÀO</button>
             </div>
             
+            <!-- NÚT TẠO CÂU HỎI & TRÍCH ĐỀ (CHỈ HIỂN THỊ KHI ĐÃ ĐĂNG NHẬP ADMIN) -->
+            <div class="qbank-dropdown-wrapper" id="qbank-dropdown-wrapper" style="display: none;">
+                <button type="button" class="qbank-trigger-btn" id="qbank-btn" onclick="toggleQbankMenu(event)" title="Tạo câu hỏi & Trích đề (Admin)">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="2.5" y="7.5" width="13" height="13" rx="2" fill="#38BDF8" stroke="#ffffff" stroke-width="1.2"/>
+                        <rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="#EC4899" stroke="#ffffff" stroke-width="1.2"/>
+                        <rect x="8.5" y="3.5" width="13" height="13" rx="2" fill="#FACC15" stroke="#ffffff" stroke-width="1.2"/>
+                    </svg>
+                </button>
+                <div class="qbank-dropdown" id="qbank-dropdown-menu" onclick="event.stopPropagation()">
+                    <div class="qbank-dropdown-header">📚 NGÂN HÀNG CÂU HỎI & ĐỀ THI</div>
+                    <div class="qbank-dropdown-item" onclick="openQbankCreatorModal()">
+                        <span>📥</span> 
+                        <div>
+                            Tạo câu hỏi từ file JSON
+                            <br><small style="color:#64748b;font-size:10.5px;font-weight:600;">Soạn thảo, phân loại ma trận 4 mức độ</small>
+                        </div>
+                    </div>
+                    <div class="qbank-dropdown-item" onclick="openSavedExamsModal()">
+                        <span>🏦</span> 
+                        <div>
+                            Ngân hàng đề (Đã lưu)
+                            <br><small style="color:#64748b;font-size:10.5px;font-weight:600;">Xem, chỉnh sửa & chuyển đề sang các lớp</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="admin-gear-btn" id="gear-btn" onclick="toggleAdminPanel(event)" title="Quản trị viên">⚙️</div>
 
-            <!-- BẢNG QUẢN TRỊ XÒE RA -->
             <div class="admin-popover-panel" id="admin-popover-panel">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-                    <div class="admin-popover-title" style="margin-bottom: 0;">🚀 Đăng đề thi & tài liệu</div>
-                    <div style="display: flex; gap: 6px; align-items: center;">
-                        <button type="button" onclick="changeAdminPassword(event)" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #fff; border: none; border-radius: 9px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; box-shadow: 0 2px 5px rgba(245, 158, 11, 0.3); transition: 0.15s;" onmouseover="this.style.filter='brightness(1.1)'; this.style.transform='translateY(-1px)';" onmouseout="this.style.filter='none'; this.style.transform='none';">🔑 Đổi MK</button>
-                        <button type="button" class="admin-cleanup-btn" onclick="openDbCleanupModal(event)" title="Dọn dẹp cơ sở dữ liệu Firebase an toàn">🧹 Dọn Database</button>
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 6px; flex-wrap: wrap;">
+                    <div class="admin-popover-title" style="margin-bottom: 0;">🚀 Bảng Điều Khiển Quản Trị</div>
+                    <div style="display: flex; gap: 5px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="btn-admin-header-tool" id="btn-admin-student-accounts" onclick="openStudentAccountsManagerModal(event)" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); box-shadow: 0 2px 6px rgba(139, 92, 246, 0.35);" title="Quản lý tài khoản & mật khẩu học sinh các lớp">👥 Tài khoản học sinh</button>
+                        <button type="button" class="btn-admin-header-tool" onclick="changeAdminPassword(event)" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); box-shadow: 0 2px 6px rgba(245, 158, 11, 0.32);">🔑 Đổi MK</button>
+                        <a href="./admin-files.html" target="_blank" class="btn-open-file-explorer" title="Mở trang quản lý tệp và cấu trúc thư mục Supabase như Windows Explorer">
+                            📂 Quản lý tệp
+                        </a>
+                        <button type="button" class="btn-admin-header-tool" onclick="openRealtimeConfigModal(event)" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); box-shadow: 0 2px 6px rgba(2, 132, 199, 0.32);" title="Bật/tắt các kênh kết nối Realtime & điều chỉnh tần suất Ping để tiết kiệm băng thông">
+                            📡 Chỉnh lắng nghe
+                        </button>
                         <button type="button" class="admin-logout-btn" onclick="logoutAdmin(event)" title="Khóa quyền quản trị ngay lập tức">🔒 Khóa lại</button>
                     </div>
                 </div>
-                
-                <div class="admin-tabs">
-                    <button class="admin-tab-btn active" id="tab-btn-quiz" onclick="switchAdminTab('quiz')">📝 Đề thi (JS)</button>
-                    <button class="admin-tab-btn" id="tab-btn-drive" onclick="switchAdminTab('drive')">📤 Tải PDF/Word/Ảnh</button>
-                    <button class="admin-tab-btn" id="tab-btn-doc" onclick="switchAdminTab('doc')">🔗 Link web</button>
-                </div>
 
-                <!-- KHU VỰC Ô VUÔNG TÍCH CHỌN NHIỀU LỚP CÙNG LÚC -->
-                <div class="admin-input-group">
-                    <div class="cat-quick-actions">
-                        <label style="margin-bottom:0;">Lớp / Chuyên mục đăng vào:</label>
-                        <div style="display:flex; gap:6px;">
-                            <button type="button" class="btn-cat-quick" onclick="toggleAllAdminCategories(true)">Tất cả</button>
-                            <button type="button" class="btn-cat-quick" onclick="toggleAllAdminCategories(false)">Bỏ chọn</button>
+                <div class="admin-redirect-control-box">
+                    <div class="admin-redirect-toggle-row">
+                        <span class="admin-redirect-title" onclick="document.getElementById('admin-redirect-toggle').click();" style="cursor: pointer;">
+                            <span>🔀</span> <b>Tự chuyển sang Web dự phòng:</b>
+                        </span>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <label class="mini-switch" for="admin-redirect-toggle" title="Gạt để Bật/Tắt chuyển hướng">
+                                <input type="checkbox" id="admin-redirect-toggle" onchange="handleSiteRedirectToggle(this.checked)">
+                                <span class="slider-toggle"></span>
+                            </label>
+                            <b id="admin-redirect-status-txt" style="font-size: 11px; color: #64748b; white-space: nowrap; cursor: pointer;" onclick="document.getElementById('admin-redirect-toggle').click();">TẮT</b>
                         </div>
                     </div>
-                    <div class="category-checkbox-grid" id="admin-category-checkbox-list">
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="lop-11a" onchange="handleCatCheckboxChange(this)">
-                            <span>🏫 Lớp 11A</span>
-                        </label>
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="lop-11c" onchange="handleCatCheckboxChange(this)">
-                            <span>🏫 Lớp 11C</span>
-                        </label>
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="lop-10p" onchange="handleCatCheckboxChange(this)">
-                            <span>🏫 Lớp 10P</span>
-                        </label>
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="lop-11e" onchange="handleCatCheckboxChange(this)">
-                            <span>🏫 Lớp 11E</span>
-                        </label>
-                        <label class="cat-checkbox-item checked">
-                            <input type="checkbox" name="admin-cat-checkbox" value="them-11" checked onchange="handleCatCheckboxChange(this)">
-                            <span>✍️ Thêm 11</span>
-                        </label>
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="them-10" onchange="handleCatCheckboxChange(this)">
-                            <span>📐 Thêm 10</span>
-                        </label>
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="them-12" onchange="handleCatCheckboxChange(this)">
-                            <span>🎓 Thêm 12</span>
-                        </label>
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="hsg-toan-11" onchange="handleCatCheckboxChange(this)">
-                            <span>🏆 HSG Toán 11</span>
-                        </label>
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="kho-tai-lieu" onchange="handleCatCheckboxChange(this)">
-                            <span>📚 Kho tài liệu</span>
-                        </label>
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="nhac-nho" onchange="handleCatCheckboxChange(this)">
-                            <span>📌 Nhắc nhở</span>
-                        </label>
-                        <label class="cat-checkbox-item">
-                            <input type="checkbox" name="admin-cat-checkbox" value="tu-luan-padlet" onchange="handleCatCheckboxChange(this)">
-                            <span>💜 Nộp Padlet</span>
-                        </label>
+                    <div style="display: flex; gap: 6px; margin-top: 6px;">
+                        <input type="text" id="admin-redirect-url-input" placeholder="https://obahoan2026.vercel.app/" style="flex:1; padding: 5px 8px; font-size: 11.5px; border: 1.2px solid #cbd5e1; border-radius: 7px; outline: none; background: #fff;">
+                        <button type="button" onclick="saveSiteRedirectUrl()" style="background: #0284c7; color:#fff; border:none; border-radius:7px; padding:5px 10px; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; box-shadow: 0 2px 5px rgba(2, 132, 199, 0.3);">Lưu link</button>
+                    </div>
+                    <div class="admin-redirect-subhint">
+                        💡 <b>BẬT:</b> Học sinh ấn vào web này sẽ tự động chuyển sang link dự phòng trên. Thầy là Admin được giữ lại trang chính an toàn 100%.
                     </div>
                 </div>
 
-                <div class="admin-input-group">
-                    <label>Chọn icon đại diện:</label>
-                    <div class="avatar-picker-grid" id="avatar-grid"></div>
+                <div class="admin-section-card">
+                    <div class="admin-input-group" style="margin-bottom: 0;">
+                        <div class="cat-quick-actions">
+                            <label style="margin-bottom:0; font-size: 12px; color: #0f172a;">🏫 Lớp / Chuyên mục đăng vào:</label>
+                            <div style="display:flex; gap:5px; align-items:center;">
+                                <button type="button" class="btn-cat-quick" onclick="toggleAllAdminCategories(true)">Tất cả</button>
+                                <button type="button" class="btn-cat-quick" onclick="toggleAllAdminCategories(false)">Bỏ chọn</button>
+                                <button type="button" class="btn-cat-quick btn-soi-de" onclick="openSoiDeModal(event)" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #ffffff; border: 1px solid #34d399; font-weight: 900; margin-left: 2px; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);">
+                                    🔍 Soi đề
+                                </button>
+                            </div>
+                        </div>
+                        <div class="category-checkbox-grid" id="admin-category-checkbox-list">
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="lop-11a" onchange="handleCatCheckboxChange(this)">
+                                <span>🏫 Lớp 11A</span>
+                            </label>
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="lop-11c" onchange="handleCatCheckboxChange(this)">
+                                <span>🏫 Lớp 11C</span>
+                            </label>
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="lop-10p" onchange="handleCatCheckboxChange(this)">
+                                <span>🏫 Lớp 10P</span>
+                            </label>
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="lop-11e" onchange="handleCatCheckboxChange(this)">
+                                <span>🏫 Lớp 11E</span>
+                            </label>
+                            <label class="cat-checkbox-item checked">
+                                <input type="checkbox" name="admin-cat-checkbox" value="them-11" checked onchange="handleCatCheckboxChange(this)">
+                                <span>✍️ Thêm 11</span>
+                            </label>
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="them-10" onchange="handleCatCheckboxChange(this)">
+                                <span>📐 Thêm 10</span>
+                            </label>
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="them-12" onchange="handleCatCheckboxChange(this)">
+                                <span>🎓 Thêm 12</span>
+                            </label>
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="hsg-toan-11" onchange="handleCatCheckboxChange(this)">
+                                <span>🏆 HSG Toán 11</span>
+                            </label>
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="kho-tai-lieu" onchange="handleCatCheckboxChange(this)">
+                                <span>📚 Kho tài liệu</span>
+                            </label>
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="nhac-nho" onchange="handleCatCheckboxChange(this)">
+                                <span>📌 Nhắc nhở</span>
+                            </label>
+                            <label class="cat-checkbox-item">
+                                <input type="checkbox" name="admin-cat-checkbox" value="tu-luan-padlet" onchange="handleCatCheckboxChange(this)">
+                                <span>💜 Nộp Padlet</span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- TAB 1: ĐĂNG ĐỀ THI (JS) -->
-                <div id="admin-tab-quiz">
-                    <div class="admin-input-group">
-                        <label>Đặt tên đề thi (để trống sẽ tự lấy tên trong file questions):</label>
-                        <input type="text" id="admin-quiz-custom-title" placeholder="VD: ĐỀ 101 GIỮA HỌC KỲ I TOÁN 11...">
+                <div class="admin-section-card">
+                    <div class="admin-input-group" style="margin-bottom: 0;">
+                        <label style="font-size: 12px; color: #0f172a;">🎨 Chọn icon đại diện:</label>
+                        <div class="avatar-picker-grid" id="avatar-grid"></div>
+                    </div>
+                </div>
+
+                <div class="admin-section-card">
+                    <div class="admin-tabs">
+                        <button class="admin-tab-btn active" id="tab-btn-quiz" onclick="switchAdminTab('quiz')">📝 Đề thi (JS)</button>
+                        <button class="admin-tab-btn" id="tab-btn-drive" onclick="switchAdminTab('drive')">📤 Tải PDF/Word/Ảnh</button>
+                        <button class="admin-tab-btn" id="tab-btn-doc" onclick="switchAdminTab('doc')">🔗 Link web</button>
                     </div>
 
-                    <div class="admin-input-group">
-                        <label>Tải lên file câu hỏi đề thi (questions.js / .txt / .json):</label>
-                        <input type="file" id="admin-file-upload" accept="*/*">
-                    </div>
-
-                    <div class="admin-input-group">
-                        <label>Tải lên file đáp án & giải thích (dapan.js / .txt / .json - nếu tách riêng):</label>
-                        <input type="file" id="admin-answer-file-upload" accept="*/*">
-                        <div style="font-size:11.5px; color:#64748b; margin-top:4px; font-style:italic;">
-                            * Nếu file đề questions đã có sẵn đáp án thì có thể để trống ô này.
+                    <div id="admin-tab-quiz">
+                        <div class="admin-input-group">
+                            <label>Đặt tên đề thi (để trống sẽ tự lấy tên trong file questions):</label>
+                            <input type="text" id="admin-quiz-custom-title" placeholder="VD: ĐỀ 101 GIỮA HỌC KỲ I TOÁN 11...">
+                        </div>
+                        <div class="admin-input-group">
+                            <label>Tải lên file câu hỏi đề thi (questions.js / .txt / .json):</label>
+                            <input type="file" id="admin-file-upload" accept="*/*">
+                        </div>
+                        <div class="admin-input-group">
+                            <label>Tải lên file đáp án & giải thích (dapan.js / .txt / .json - nếu tách riêng):</label>
+                            <input type="file" id="admin-answer-file-upload" accept="*/*">
+                            <div style="font-size:11.5px; color:#64748b; margin-top:4px; font-style:italic;">
+                                * Nếu file đề questions đã có sẵn đáp án thì có thể để trống ô này.
+                            </div>
+                        </div>
+                        <div class="admin-btn-row">
+                            <button class="btn-admin btn-cancel" onclick="closeAdminPanel()">Thoát</button>
+                            <button class="btn-admin btn-submit" id="btn-create-quiz" onclick="processUpload()">✨ Đăng đề thi</button>
                         </div>
                     </div>
 
-                    <div class="admin-btn-row">
-                        <button class="btn-admin btn-cancel" onclick="closeAdminPanel()">Thoát</button>
-                        <button class="btn-admin btn-submit" id="btn-create-quiz" onclick="processUpload()">✨ Đăng đề thi</button>
+                    <div id="admin-tab-drive" style="display: none;">
+                        <div class="admin-input-group">
+                            <label>Chọn file PDF / Word / Ảnh / Excel từ máy tính:</label>
+                            <input type="file" id="admin-drive-file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" onchange="autoFillDriveTitle(this)">
+                        </div>
+                        <div class="admin-input-group">
+                            <label>Tên hiển thị tài liệu (để trống sẽ tự lấy tên file):</label>
+                            <input type="text" id="admin-drive-title" placeholder="VD: Đề cương ôn tập Toán 11 GK1, Ảnh bảng công thức...">
+                        </div>
+                        <div id="drive-upload-status" style="display: none; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; color: #0284c7; text-align: center;"></div>
+                        <div class="admin-btn-row">
+                            <button class="btn-admin btn-cancel" onclick="closeAdminPanel()">Thoát</button>
+                            <button class="btn-admin btn-submit" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);" id="btn-upload-drive" onclick="processUploadToGoogleDrive()">📤 Tải lên Drive</button>
+                        </div>
+                    </div>
+
+                    <div id="admin-tab-doc" style="display: none;">
+                        <div class="admin-input-group">
+                            <label>Tên tài liệu / Video:</label>
+                            <input type="text" id="admin-doc-title" placeholder="VD: File ôn tập, Video bài giảng...">
+                        </div>
+                        <div class="admin-input-group">
+                            <label>Link gốc (Google Drive, Youtube...):</label>
+                            <input type="text" id="admin-doc-url" placeholder="Dán đường link vào đây...">
+                        </div>
+                        <div class="admin-btn-row">
+                            <button class="btn-admin btn-cancel" onclick="closeAdminPanel()">Thoát</button>
+                            <button class="btn-admin btn-submit" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);" id="btn-create-doc" onclick="processAddDocument()">🔗 Đăng tài liệu</button>
+                        </div>
                     </div>
                 </div>
-
-                <!-- TAB 2: TẢI FILE PDF / WORD / ẢNH TRỰC TIẾP LÊN GOOGLE DRIVE -->
-                <div id="admin-tab-drive" style="display: none;">
-                    <div class="admin-input-group">
-                        <label>Chọn file PDF / Word / Ảnh / Excel từ máy tính:</label>
-                        <input type="file" id="admin-drive-file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" onchange="autoFillDriveTitle(this)">
-                    </div>
-                    <div class="admin-input-group">
-                        <label>Tên hiển thị tài liệu (để trống sẽ tự lấy tên file):</label>
-                        <input type="text" id="admin-drive-title" placeholder="VD: Đề cương ôn tập Toán 11 GK1, Ảnh bảng công thức...">
-                    </div>
-                    <div id="drive-upload-status" style="display: none; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; color: #0284c7; text-align: center;"></div>
-                    <div class="admin-btn-row">
-                        <button class="btn-admin btn-cancel" onclick="closeAdminPanel()">Thoát</button>
-                        <button class="btn-admin btn-submit" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);" id="btn-upload-drive" onclick="processUploadToGoogleDrive()">📤 Tải lên Drive</button>
-                    </div>
-                </div>
-
-                <!-- TAB 3: ĐĂNG LINK TÀI LIỆU CÓ SẴN -->
-                <div id="admin-tab-doc" style="display: none;">
-                    <div class="admin-input-group">
-                        <label>Tên tài liệu / Video:</label>
-                        <input type="text" id="admin-doc-title" placeholder="VD: File ôn tập, Video bài giảng...">
-                    </div>
-                    <div class="admin-input-group">
-                        <label>Link gốc (Google Drive, Youtube...):</label>
-                        <input type="text" id="admin-doc-url" placeholder="Dán đường link vào đây...">
-                    </div>
-                    <div class="admin-btn-row">
-                        <button class="btn-admin btn-cancel" onclick="closeAdminPanel()">Thoát</button>
-                        <button class="btn-admin btn-submit" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);" id="btn-create-doc" onclick="processAddDocument()">🔗 Đăng tài liệu</button>
-                    </div>
-                </div>
-
             </div>
         </div>
     </div>
 
-    <!-- THANH MENU BẢN TIN / THỜI SỰ -->
+    <!-- KHỐI DÂN TRÍ NAVIGATION -->
     <div class="dantri-nav-container">
         <div class="dantri-scroll-bar" id="dantri-nav-bar"></div>
         <div class="dantri-dropdown-panel" id="dantri-dropdown-panel">
@@ -321,7 +537,7 @@
         </div>
     </div>
 
-    <!-- KHỐI NHẮC NHỞ QUAN TRỌNG -->
+    <!-- KHỐI BẢN TIN THƯỜNG NGÀY & NHẮC NHỞ -->
     <div class="reminder-section" id="reminder-main-card">
         <div class="reminder-header-row-box">
             <h3 class="reminder-header-title" id="reminder-section-title-text">📌 Nhắc nhở quan trọng</h3>
@@ -332,7 +548,7 @@
         <div class="link-list" style="padding:0; background:transparent;" id="reminder-container"></div>
     </div>
 
-    <!-- DẠY THÊM -->
+    <!-- CÁC LỚP DẠY THÊM -->
     <div class="section-header-title red-title">🔴 Các lớp dạy thêm</div>
     <div class="dantri-nav-container">
         <div class="full-width-nav-row" id="daythem-nav-bar"></div>
@@ -340,8 +556,7 @@
             <div class="link-list" id="daythem-links-container"></div>
         </div>
     </div>
-
-    <!-- CHÍNH KHÓA -->
+<!-- CÁC LỚP CHÍNH KHÓA -->
     <div class="section-header-title blue-title">🔵 Các lớp chính khóa</div>
     <div class="dantri-nav-container">
         <div class="full-width-nav-row" id="chinhkhoa-row1-bar"></div>
@@ -358,13 +573,13 @@
     <!-- KHO TÀI LIỆU -->
     <div id="kho-tai-lieu-container"></div>
 
-    <!-- BẢNG TIN VÀ DẶN DÒ -->
+    <!-- BẢNG TIN DẶN DÒ -->
     <div class="news-section">
         <h3 class="news-header-title">📋 Bảng tin & dặn dò từ thầy giáo</h3>
         <div id="news-container"></div>
     </div>
 
-    <!-- BANNER CHÂN TRANG & FOOTER -->
+    <!-- BANNER DƯỚI -->
     <div class="bottom-banner-box">
         <img id="bottom-banner-img" class="bottom-banner-img" src="" alt="Banner Bottom">
     </div>
@@ -372,7 +587,11 @@
     <footer>Copyright &copy; 2026 Phạm Công Hoan</footer>
 </div>
 
-<!-- MODAL BÀI BÁO PHONG CÁCH DÂN TRÍ -->
+<!-- ======================================================== -->
+<!-- CÁC CỬA SỔ MODAL TIỆN ÍCH HỆ THỐNG -->
+<!-- ======================================================== -->
+
+<!-- 1. MODAL BÀI BÁO PHONG CÁCH DÂN TRÍ -->
 <div class="dantri-article-modal" id="dantri-article-modal">
     <div class="dantri-article-card" onclick="event.stopPropagation()">
         <div class="dantri-modal-top-bar">
@@ -443,7 +662,7 @@
     </div>
 </div>
 
-<!-- MODAL THỐNG KÊ CHI TIẾT LƯỢT TRUY CẬP -->
+<!-- 2. MODAL THỐNG KÊ LƯỢT TRUY CẬP -->
 <div class="visit-stats-modal-overlay" id="visit-stats-modal" onclick="if(event.target===this) closeVisitStatsModal(event);">
     <div class="visit-stats-modal-box" onclick="event.stopPropagation();">
         <div class="visit-modal-header">
@@ -507,7 +726,7 @@
     </div>
 </div>
 
-<!-- MODAL TOÀN MÀN HÌNH BẢNG KẾT QUẢ CHO ADMIN -->
+<!-- 3. MODAL TOÀN MÀN HÌNH BẢNG KẾT QUẢ THI -->
 <div class="result-fullscreen-modal" id="result-fullscreen-modal">
     <div class="result-modal-header">
         <div class="result-modal-title-box">
@@ -533,20 +752,19 @@
             <button type="button" id="btn-toggle-autorefresh" onclick="toggleAutoRefresh(event)" 
                 style="background: #1e293b; color: #38bdf8; border: 1.5px solid #38bdf8; border-radius: 20px; padding: 7px 12px; font-size: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: 0.2s;" 
                 title="Bấm để Tạm dừng hoặc Bật lại tự động cập nhật">
-                🟢 Tự động: BẬT
+                🟢 Auto: BẬT
             </button>
 
             <button class="btn-refresh-result" onclick="refreshCurrentExamResults()" title="Tải lại dữ liệu mới nhất">🔄 Cập nhật</button>
             
-            <!-- NÚT THU BÀI TỰ ĐỘNG TỪ LIVE DRAFTS CLOUD -->
             <button type="button" class="btn-auto-collect-drafts" id="btn-auto-collect-drafts" onclick="triggerAutoCollectDrafts(event)" 
                 title="Tự động thu bài và chấm điểm từ bản lưu nháp Realtime cho các em học sinh quên nộp hoặc gặp sự cố mạng">
-                ⚡ Thu bài tự động
+                ⚡ Thu tự động
             </button>
 
             <div class="regrade-action-wrapper" style="position: relative; display: inline-block;">
                 <button type="button" class="btn-regrade-exam" id="btn-regrade-exam" onclick="openRegradeModal(event)" title="Tải file đáp án đã sửa để chấm lại toàn bộ bài thi">
-                    ⚖️ Chấm lại bài ▾
+                    ⚖️ Chấm lại ▾
                 </button>
                 
                 <div class="regrade-inline-dropdown" id="regrade-inline-dropdown" style="display:none; position:absolute; top:calc(100% + 8px); right:0; width:340px; background:#ffffff; border-radius:14px; box-shadow:0 14px 35px rgba(15,23,42,0.25); border:1.5px solid #fde68a; padding:14px; z-index:9999999; animation:popInBadge 0.2s cubic-bezier(0.16, 1, 0.3, 1);">
@@ -566,13 +784,12 @@
                 </div>
             </div>
 
-            <!-- NÚT UPLOAD FILE JSON NỘP SÓT -->
             <button type="button" class="btn-upload-json-backup" id="btn-upload-json-backup" onclick="triggerUploadBackupJson(event)" title="Nạp bài thi từ file JSON lưu dự phòng khi học sinh bị mất mạng không nộp được">
-                📥 Upload JSON nộp sót
+                📥 Nạp JSON
             </button>
             <input type="file" id="input-upload-backup-json" accept=".json,application/json" style="display: none;" onchange="handleBackupJsonFileInput(this)">
 
-            <button class="btn-export-excel" onclick="exportResultsToExcel()" title="Tải file Excel (.xlsx)">📥 Tải Excel (.xlsx)</button>
+            <button class="btn-export-excel" onclick="exportResultsToExcel()" title="Tải file Excel (.xlsx)">📥 Excel</button>
             
             <div class="table-settings-wrapper" id="table-settings-wrapper">
                 <button type="button" class="btn-table-settings" id="btn-table-settings" onclick="toggleTableSettingsPopover(event)" title="Tùy chỉnh cỡ chữ & khoảng cách giữa các dòng">
@@ -631,7 +848,6 @@
         </div>
     </div>
 
-    <!-- HÀNG THỐNG KÊ TỔNG QUAN -->
     <div class="result-modal-stats-bar" id="result-modal-stats-bar" style="background:#f8fafc; padding:8px 18px; display:flex; align-items:center; justify-content:space-between; gap:8px; border-bottom:1px solid #e2e8f0; font-size:12.5px; font-weight:700; flex-shrink:0; overflow-x:auto;">
         <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; flex-wrap:nowrap;">
             <div class="stat-badge-item">
@@ -680,7 +896,6 @@
         </div>
     </div>
 
-    <!-- VIEW 1: BẢNG DANH SÁCH KẾT QUẢ THI CHÍNH -->
     <div class="result-modal-body" id="result-modal-main-view">
         <div class="result-table-card">
             <div class="result-table-scroll-wrap">
@@ -738,7 +953,7 @@
         </div>
     </div>
 
-    <!-- VIEW 2: MÀN HÌNH THỐNG KÊ CHI TIẾT BẰNG BIỂU ĐỒ HÌNH CỘT -->
+    <!-- KHỐI THỐNG KÊ CHI TIẾT & BIỂU ĐỒ PHỔ ĐIỂM -->
     <div id="result-detailed-stats-view" style="display:none; flex:1; padding:16px; overflow-y:auto; background:#f1f5f9; flex-direction:column; gap:16px;">
         <div style="display:flex; align-items:center; justify-content:space-between; background:#fff; padding:12px 18px; border-radius:14px; border:1px solid #e2e8f0; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
             <button type="button" onclick="closeDetailedStatsView()" style="background:#f8fafc; color:#1e293b; border:1.5px solid #cbd5e1; border-radius:10px; padding:7px 15px; font-weight:800; cursor:pointer; font-size:13px; display:inline-flex; align-items:center; gap:6px; transition:0.2s;">
@@ -806,8 +1021,8 @@
     </div>
 </div>
 
-<!-- MODAL ĐĂNG NHẬP THI HỌC SINH -->
-<div class="move-modal-overlay" id="student-login-modal">
+<!-- 4. MODAL ĐĂNG NHẬP PHÒNG THI DÀNH CHO HỌC SINH (TRONG SUỐT HIỆN ĐẠI) -->
+<div class="move-modal-overlay student-glass-overlay" id="student-login-modal">
     <div class="student-login-box">
         <div class="student-login-header">
             <div class="student-login-icon" id="st-modal-icon">🔐</div>
@@ -818,7 +1033,8 @@
             </div>
         </div>
 
-        <div class="student-type-tabs">
+        <!-- Giữ stub ẩn để bảo toàn tương thích 100% với student-exam-flow.js -->
+        <div class="student-type-tabs" style="display:none !important;" aria-hidden="true">
             <button type="button" class="st-tab-btn active" id="tab-st-class" onclick="switchStudentLoginMode('class')">🏫 Học sinh theo lớp</button>
             <button type="button" class="st-tab-btn" id="tab-st-free" onclick="switchStudentLoginMode('free')">🎯 Thí sinh tự do</button>
         </div>
@@ -827,65 +1043,87 @@
 
         <div id="st-login-mode-class">
             <div class="st-input-group">
-                <label>Tên đăng nhập / Số báo danh:</label>
+                <label>Tên đăng nhập hoặc số báo danh:</label>
                 <div class="st-input-wrapper">
                     <span class="st-input-icon">👤</span>
-                    <input type="text" id="st-username-input" class="st-input-field" placeholder="Nhập tên đăng nhập hoặc SBD..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                    <input type="text" id="st-username-input" class="st-input-field" placeholder="Nhập tên đăng nhập (Họ tên) hoặc SBD..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
                 </div>
             </div>
 
             <div class="st-input-group">
                 <label>Mật khẩu:</label>
-                <div class="st-input-wrapper">
-                    <span class="st-input-icon">🔑</span>
-                    <input type="password" id="st-password-input" class="st-input-field" placeholder="Nhập mật khẩu..." autocomplete="new-password" autocorrect="off" autocapitalize="none">
-                    <button type="button" class="st-eye-btn" id="st-eye-btn" onclick="toggleStudentPassVisibility()">👁️</button>
+                <div class="st-pass-action-row">
+                    <div class="st-input-wrapper" style="flex:1; min-width:0;">
+                        <span class="st-input-icon">🔑</span>
+                        <input type="password" id="st-password-input" class="st-input-field" placeholder="Mặc định là Số báo danh..." autocomplete="new-password" autocorrect="off" autocapitalize="none">
+                        <button type="button" class="st-eye-btn" id="st-eye-btn" onclick="toggleStudentPassVisibility()">👁️</button>
+                    </div>
+                    <button type="button" class="st-btn-change-pass-inline" id="btn-st-open-change-pass" onclick="openStudentSelfChangePassBox(event)" title="Đổi mật khẩu của bạn">
+                        🔑 Đổi MK
+                    </button>
                 </div>
             </div>
 
-            <div class="switch-mode-hint">
+            <div class="switch-mode-hint" style="display:none !important;" aria-hidden="true">
                 Không có tài khoản? <a class="switch-mode-link" onclick="switchStudentLoginMode('free')">Vào thi tự do tại đây</a>
             </div>
         </div>
 
-        <div id="st-login-mode-free" style="display: none;">
-            <div class="st-input-group">
-                <label>Họ và tên thí sinh:</label>
+        <!-- Khung đổi mật khẩu phía học sinh -->
+        <div id="st-change-pass-panel" class="st-change-pass-panel" style="display: none;">
+            <div class="st-cp-header">
+                <span>🔐 Đổi mật khẩu đăng nhập</span>
+                <button type="button" class="st-cp-close" onclick="closeStudentSelfChangePassBox(event)" title="Quay lại">← Quay lại</button>
+            </div>
+            <div id="st-cp-msg" class="st-cp-msg" style="display:none;"></div>
+            <div class="st-input-group" style="margin-bottom:9px;">
+                <label>Tên đăng nhập hoặc số báo danh:</label>
                 <div class="st-input-wrapper">
-                    <span class="st-input-icon">📝</span>
-                    <input type="text" id="st-free-name-input" class="st-input-field" placeholder="VD: Nguyễn Văn An..." autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false">
+                    <span class="st-input-icon">👤</span>
+                    <input type="text" id="st-cp-identifier" class="st-input-field" placeholder="Nhập Họ tên hoặc SBD..." autocomplete="off">
                 </div>
             </div>
-
-            <div class="st-input-group">
-                <label>Lớp học:</label>
+            <div class="st-input-group" style="margin-bottom:9px;">
+                <label>Mật khẩu cũ <small style="font-weight:600; color:#475569;">(lần đầu nhập SBD)</small>:</label>
                 <div class="st-input-wrapper">
-                    <span class="st-input-icon">🏫</span>
-                    <input type="text" id="st-free-class-input" class="st-input-field" placeholder="VD: 10A1, Tự do..." autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false">
+                    <span class="st-input-icon">🔓</span>
+                    <input type="password" id="st-cp-old" class="st-input-field" placeholder="Nhập mật khẩu cũ..." autocomplete="new-password">
                 </div>
             </div>
-
-            <div class="st-input-group">
-                <label>Số báo danh (SBD):</label>
+            <div class="st-input-group" style="margin-bottom:9px;">
+                <label>Mật khẩu mới:</label>
                 <div class="st-input-wrapper">
-                    <span class="st-input-icon">🔢</span>
-                    <input type="text" id="st-free-sbd-input" class="st-input-field" placeholder="VD: SBD01, 1001..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                    <span class="st-input-icon">🔑</span>
+                    <input type="password" id="st-cp-new" class="st-input-field" placeholder="Nhập mật khẩu mới..." autocomplete="new-password">
                 </div>
             </div>
-
-            <div class="switch-mode-hint">
-                Đã có tài khoản lớp? <a class="switch-mode-link" onclick="switchStudentLoginMode('class')">Đăng nhập tài khoản</a>
+            <div class="st-input-group" style="margin-bottom:12px;">
+                <label>Nhập lại mật khẩu mới:</label>
+                <div class="st-input-wrapper">
+                    <span class="st-input-icon">✅</span>
+                    <input type="password" id="st-cp-confirm" class="st-input-field" placeholder="Nhập lại mật khẩu mới..." autocomplete="new-password">
+                </div>
             </div>
+            <div style="display:flex; gap:8px;">
+                <button type="button" class="st-btn st-btn-cancel" onclick="closeStudentSelfChangePassBox(event)">Hủy</button>
+                <button type="button" class="st-btn st-btn-submit" id="btn-st-cp-save" onclick="submitStudentSelfChangePass()">💾 Lưu mật khẩu mới</button>
+            </div>
+        </div>
+
+        <div id="st-login-mode-free" style="display:none !important;" aria-hidden="true">
+            <input type="text" id="st-free-name-input" class="st-input-field" tabindex="-1">
+            <input type="text" id="st-free-class-input" class="st-input-field" tabindex="-1">
+            <input type="text" id="st-free-sbd-input" class="st-input-field" tabindex="-1">
         </div>
 
         <div class="st-btn-row">
             <button type="button" class="st-btn st-btn-cancel" onclick="closeStudentLoginModal()">Hủy bỏ</button>
-            <button type="button" class="st-btn st-btn-submit" id="st-submit-btn" onclick="submitStudentLogin()">Vào thi 🚀</button>
+            <button type="button" class="st-btn st-btn-submit" id="st-submit-btn" onclick="qlhsSubmitStudentLogin()">Vào thi 🚀</button>
         </div>
     </div>
 </div>
 
-<!-- MODAL CẤU HÌNH THỜI GIAN THI -->
+<!-- 5. MODAL CẤU HÌNH THỜI GIAN ĐỀ THI -->
 <div class="move-modal-overlay" id="exam-time-modal">
     <div class="move-modal-box" style="width: 360px;">
         <h4 id="exam-time-modal-title">⏱ Cấu hình thời gian đề thi</h4>
@@ -915,7 +1153,7 @@
     </div>
 </div>
 
-<!-- MODAL CHUYỂN LỚP -->
+<!-- 6. MODAL CHUYỂN LỚP -->
 <div class="move-modal-overlay" id="move-modal">
     <div class="move-modal-box">
         <h4>🔄 Chuyển sang lớp:</h4>
@@ -939,7 +1177,7 @@
     </div>
 </div>
 
-<!-- MODAL SAO CHÉP LỚP -->
+<!-- 7. MODAL COPY SANG MỤC KHÁC -->
 <div class="move-modal-overlay" id="copy-modal">
     <div class="move-modal-box">
         <h4>📋 Sao chép sang mục:</h4>
@@ -964,6 +1202,439 @@
 </div>
 
 <input type="file" id="reminder-custom-avatar-input" accept="image/*" style="display: none;" onchange="handleReminderCustomAvatarUploaded(this)">
+
+<!-- 8. MODAL CẤU HÌNH LẮNG NGHE REALTIME TIẾT KIỆM BĂNG THÔNG -->
+<div class="move-modal-overlay" id="realtime-config-modal" style="display: none; z-index: 1000000;">
+    <div class="move-modal-box" style="width: 380px; max-width: 95vw; background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 20px 50px rgba(15,23,42,0.35);">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 12px; border-bottom: 1.5px solid #f1f5f9; padding-bottom: 8px;">
+            <div style="font-weight: 900; font-size: 14px; color: #0284c7; display:flex; align-items:center; gap:6px;">
+                <span>📡</span> CẤU HÌNH LẮNG NGHE REALTIME
+            </div>
+            <button type="button" onclick="closeRealtimeConfigModal()" style="background:none; border:none; font-size:16px; font-weight:900; color:#94a3b8; cursor:pointer;">✕</button>
+        </div>
+
+        <div style="font-size: 11.5px; color: #64748b; line-height: 1.4; margin-bottom: 14px; background: #f8fafc; padding: 8px 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            💡 <b>Mẹo thi đông (100–180 em):</b> Gạt tắt bớt các dòng 1, 3, 4 và chỉnh Ping lên <b>60s hoặc 90s</b> để máy chủ gói Free không bao giờ bị nghẽn!
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; background:#f8fafc; padding:8px 12px; border-radius:10px; border:1px solid #e2e8f0;">
+                <div>
+                    <b style="font-size: 12px; color: #1e293b; display:block;">1. Đếm người cùng thi</b>
+                    <span style="font-size: 10.5px; color: #64748b;">(Kênh onlineRealtimeChannel)</span>
+                </div>
+                <label class="mini-switch" style="position:relative; width:34px; height:18px;">
+                    <input type="checkbox" id="cfg-watch-online" checked style="opacity:0; width:0; height:0;">
+                    <span class="slider-toggle"></span>
+                </label>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; background:#f8fafc; padding:8px 12px; border-radius:10px; border:1px solid #e2e8f0;">
+                <div>
+                    <b style="font-size: 12px; color: #1e293b; display:block;">2. Thu bài ép buộc từ xa</b>
+                    <span style="font-size: 10.5px; color: #64748b;">(Kênh forceSubmitRealtimeChannel)</span>
+                </div>
+                <label class="mini-switch" style="position:relative; width:34px; height:18px;">
+                    <input type="checkbox" id="cfg-watch-forcesubmit" checked style="opacity:0; width:0; height:0;">
+                    <span class="slider-toggle"></span>
+                </label>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; background:#f8fafc; padding:8px 12px; border-radius:10px; border:1px solid #e2e8f0;">
+                <div>
+                    <b style="font-size: 12px; color: #1e293b; display:block;">3. Cập nhật giờ thi trực tiếp</b>
+                    <span style="font-size: 10.5px; color: #64748b;">(Kênh realtimeConfigChannel)</span>
+                </div>
+                <label class="mini-switch" style="position:relative; width:34px; height:18px;">
+                    <input type="checkbox" id="cfg-watch-timeconfig" checked style="opacity:0; width:0; height:0;">
+                    <span class="slider-toggle"></span>
+                </label>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; background:#f8fafc; padding:8px 12px; border-radius:10px; border:1px solid #e2e8f0;">
+                <div>
+                    <b style="font-size: 12px; color: #1e293b; display:block;">4. Đồng bộ ảnh câu hỏi</b>
+                    <span style="font-size: 10.5px; color: #64748b;">(Kênh imageSyncChannel)</span>
+                </div>
+                <label class="mini-switch" style="position:relative; width:34px; height:18px;">
+                    <input type="checkbox" id="cfg-watch-imagesync" checked style="opacity:0; width:0; height:0;">
+                    <span class="slider-toggle"></span>
+                </label>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; background:#f8fafc; padding:8px 12px; border-radius:10px; border:1px solid #e2e8f0;">
+                <div>
+                    <b style="font-size: 12px; color: #1e293b; display:block;">5. Tần suất ping nhịp tim</b>
+                    <span style="font-size: 10.5px; color: #64748b;">(Lệnh updatePresence)</span>
+                </div>
+                <select id="cfg-ping-interval" style="padding:4px 8px; border-radius:8px; border:1.5px solid #cbd5e1; font-weight:800; font-size:12px; color:#0284c7; outline:none; background:#fff;">
+                    <option value="30">30 giây (Mặc định)</option>
+                    <option value="60">60 giây (Tiết kiệm)</option>
+                    <option value="90">90 giây (Rất dôi)</option>
+                    <option value="0">Tắt hẳn (Không ping)</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:16px;">
+            <button type="button" class="btn-admin btn-cancel" onclick="closeRealtimeConfigModal()" style="flex:1;">Hủy</button>
+            <button type="button" class="btn-admin btn-submit" id="btn-save-rt-cfg" onclick="saveRealtimeConfigToCloud()" style="flex:1.5;">💾 Lưu cài đặt</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================== -->
+<!-- 9. MODAL 1: TẠO CÂU HỎI VÀ TRÍCH ĐỀ (3 CỘT CO GIÃN - CHỈ ADMIN) -->
+<!-- ============================================== -->
+<div class="qbank-modal-overlay" id="modal-qbank-creator" onclick="if(event.target===this) closeQbankCreatorModal();">
+    <div class="qbank-modal-container" onclick="event.stopPropagation()">
+        <div class="qbank-header">
+            <div class="qbank-header-left">
+                <div class="qbank-header-brand">
+                    <span style="font-size:20px;">📚</span> <span>HỆ THỐNG BIÊN SOẠN &amp; TẠO MA TRẬN ĐỀ</span>
+                </div>
+                <div class="qbank-header-exam-badge" id="qbank-header-exam-title" title="Tên đề gốc đang xử lý">
+                    <span>📄</span> <span>Chưa nạp đề gốc</span>
+                </div>
+            </div>
+            <button onclick="closeQbankCreatorModal()" style="background:none; border:none; color:#fff; font-size:22px; font-weight:900; cursor:pointer; padding:0 8px; flex-shrink:0;">✕</button>
+        </div>
+
+        <!-- THÔNG BÁO TOAST NỔI RÕ RÀNG BÊN TRONG MODAL -->
+        <div id="qbank-toast" class="qbank-toast" role="status" aria-live="polite"></div>
+
+        <!-- BẢNG NỔI CHỌN CÂY THƯ MỤC NGÂN HÀNG ĐỀ ĐỂ XUẤT FILE (PDF / WORD) -->
+        <div id="qbank-export-popover" class="qbank-export-popover" onclick="handleQbankExportPopoverInnerClick(event)">
+            <div class="qbank-export-pop-header">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <span>📤</span>
+                    <span>XUẤT FILE TỪ CÂY THƯ MỤC NGÂN HÀNG ĐỀ</span>
+                </div>
+                <button type="button" class="qbank-export-close-btn" onclick="closeQbankExportPopover()" title="Đóng bảng chọn">✕</button>
+            </div>
+
+            <div class="qbank-export-pop-tools">
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                    <button type="button" class="qbank-export-mini-btn" onclick="selectAllQbankExportFolders(true)">☑️ Chọn tất cả</button>
+                    <button type="button" class="qbank-export-mini-btn" onclick="selectAllQbankExportFolders(false)">⬜ Bỏ chọn</button>
+                </div>
+                <label class="qbank-export-key-toggle" title="Tích chọn để xuất kèm đáp án đúng & lời giải chi tiết">
+                    <input type="checkbox" id="qbank-export-include-key" checked>
+                    <span>🔑 Kèm đáp án & lời giải</span>
+                </label>
+            </div>
+
+            <div class="qbank-export-title-row">
+                <label for="qbank-export-title-input">Tên tiêu đề file xuất:</label>
+                <input type="text" id="qbank-export-title-input" placeholder="Tự động theo thư mục đã chọn..." oninput="onQbankExportTitleManualInput()">
+            </div>
+
+            <div class="qbank-export-tree-list" id="qbank-export-tree-list">
+                <!-- JS Render Export Tree -->
+            </div>
+
+            <div class="qbank-export-footer" id="qbank-export-footer">
+                <div class="qbank-export-summary" id="qbank-export-summary">
+                    Đã chọn: <b>0</b> mục • <b>0</b> câu
+                </div>
+
+                <div class="qbank-export-empty-hint" id="qbank-export-empty-hint">
+                    👆 Tích chọn thư mục để hiện nút Xuất
+                </div>
+
+                <!-- NÚT TÙY CHỌN XUẤT: CHỈ XUẤT HIỆN KHI NGƯỜI DÙNG ĐÃ TÍCH CHỌN TÙY Ý -->
+                <div class="qbank-export-action-wrapper" id="qbank-export-action-wrapper" style="display:none;">
+                    <button type="button" class="btn-qbank btn-qbank-export-options" id="btn-qbank-export-options" onclick="toggleQbankExportFormatMenu(event)">
+                        <span>📥</span> <span id="btn-qbank-export-options-text">Tùy chọn xuất</span> <span>▾</span>
+                    </button>
+
+                    <!-- MENU XÒE RA 2 TÙY CHỌN: 1. XUẤT PDF, 2. XUẤT WORD -->
+                    <div class="qbank-export-format-menu" id="qbank-export-format-menu" onclick="event.stopPropagation()">
+                        <div class="qbank-export-format-item" onclick="executeQbankExport('pdf', event)">
+                            <span class="fmt-icon">📄</span>
+                            <div class="fmt-text">
+                                <b>1. Xuất PDF</b>
+                                <span>Xem bản in A4 chuẩn đẹp & Lưu PDF</span>
+                            </div>
+                        </div>
+                        <div class="qbank-export-format-divider"></div>
+                        <div class="qbank-export-format-item" onclick="executeQbankExport('word', event)">
+                            <span class="fmt-icon">📝</span>
+                            <div class="fmt-text">
+                                <b>2. Xuất Word (.doc)</b>
+                                <span>Tải file Word về máy để chỉnh sửa</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="qbank-body-3cols" id="qbank-body-3cols">
+            <!-- CỘT 1: CÂY THƯ MỤC (CO GIÃN ĐƯỢC ĐỘ RỘNG) -->
+            <div class="qbank-col-left" id="qbank-col-left">
+                <div class="qbank-storage-toggle">
+                    <b style="font-size:11.5px; color:#1e293b;">Nơi Lưu trữ dữ liệu:</b>
+                    <select onchange="toggleStorageLocation(this)">
+                        <option value="drive" selected>2. Đồng bộ Google Drive 5TB (Qua GAS)</option>
+                        <option value="supabase">1. Máy chủ Supabase (Nhanh)</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:5px; padding:5px 8px; border-bottom:1.5px solid #e2e8f0; background:#f0fdf4;">
+                    <button type="button" class="btn-qbank btn-qbank-primary" style="flex:1; justify-content:center; padding:5px 6px; font-size:11px;" onclick="openQbankRestoreModal(event)" title="Khôi phục toàn bộ Ngân hàng câu hỏi từ file Backup trên Google Drive hoặc từ máy">
+                        ♻️ Khôi phục Backup
+                    </button>
+                    <button type="button" class="btn-qbank btn-qbank-success" style="flex:0.85; justify-content:center; padding:5px 6px; font-size:11px;" onclick="downloadQbankFullBackupJson(event)" title="Tải xuống bản sao lưu đầy đủ toàn bộ cây thư mục & câu hỏi (.json)">
+                        💾 Tải Backup
+                    </button>
+                </div>
+                <div class="qbank-tree-container" id="qbank-tree-root">
+                    <!-- JS Render Tree -->
+                </div>
+            </div>
+
+            <!-- THANH KÉO CO GIÃN CỘT 1 <-> CỘT 2 -->
+            <div class="qbank-col-resizer" id="qbank-resizer-left" title="Giữ chuột và kéo sang trái/phải để co giãn cột 1 (Nhấp đúp để đặt lại mặc định)"></div>
+
+            <!-- CỘT 2: QUESTIONS & MA TRẬN -->
+            <div class="qbank-col-mid" id="qbank-col-mid">
+                <!-- THANH KHÔI PHỤC SIÊU MẢNH (CHỈ HIỆN KHI ĐANG ẨN HÀNG NÚT CHỨC NĂNG) -->
+                <div class="qbank-mid-restore-bar" id="qbank-mid-restore-bar" style="display:none;">
+                    <span id="qbank-mid-restore-info" style="font-size:10.5px; font-weight:800; color:#0369a1;">👁️ Đang ẩn bớt hàng ở cột giữa</span>
+                    <div style="display:flex; align-items:center; gap:5px; margin-left:auto;">
+                        <button type="button" class="btn-qbank-mid-restore" id="btn-qbank-mid-vis-restore" onclick="toggleQbankMidRowsVisMenu(event)">👁️ Chọn hàng ẩn/hiện</button>
+                        <button type="button" class="btn-qbank-mid-restore-all" onclick="setAllQbankMidRowsVisibility(false)">✨ Hiện tất cả</button>
+                    </div>
+                </div>
+
+                <div class="qbank-stats-bar" id="qbank-stats-bar">
+                    <!-- HÀNG 1: CÁC NÚT CHỨC NĂNG (GIỮ NGUYÊN 100% + NÚT ẨN HÀNG) -->
+                    <div class="qbank-tools-row" id="qbank-row-tools">
+                        <!-- NÚT MŨI TÊN LÙI (UNDO) Ở CỘT GIỮA TRÊN, BÊN TRÁI -->
+                        <button type="button" class="btn-qbank btn-qbank-undo" id="btn-qbank-undo" onclick="undoQbankAction()" disabled title="Lùi lại thao tác vừa làm khi kéo nhầm (Phím tắt: Ctrl + Z)">
+                            <span>↩️</span> <span>Lùi</span>
+                        </button>
+
+                        <!-- NÚT MỞ MODAL AUTO PDF NGAY BÊN TRÁI NÚT UPLOAD FILE JSON ĐỀ -->
+                        <button type="button" class="btn-qbank btn-qbank-auto-pdf" id="btn-qbank-open-auto-pdf" onclick="openAutoPdfModal(event)" title="Mở công cụ Auto PDF: tự cắt ảnh từ PDF, up ImgBB + Drive và nạp thẳng vào Kho chờ xếp hoặc 8 Lớp">
+                            🖼️ Up file đề có ảnh
+                        </button>
+
+                        <button type="button" class="btn-qbank btn-qbank-primary" onclick="triggerQbankUpload()">📥 Upload file JSON đề</button>
+                        
+                        <!-- NÚT LƯU TỰ ĐỘNG NGẦM TẤT CẢ ẢNH NGÂN HÀNG LÊN GOOGLE DRIVE QUA GAS -->
+                        <button type="button" class="btn-qbank btn-qbank-autosave-drive" id="btn-qbank-auto-save-drive" onclick="runAutoBackupAllQbankImagesToDrive(event)" title="Lưu tự động ngầm tất cả các ảnh hiện có trong Ngân hàng đề lên Google Drive 5TB qua GAS">
+                            <span>☁️</span> <span id="btn-qbank-autosave-drive-text">Lưu tự động</span>
+                        </button>
+                        
+                        <!-- NÚT LƯU DỮ LIỆU CÓ PHẢN HỒI RÕ RÀNG -->
+                        <button type="button" class="btn-qbank btn-qbank-success" id="btn-qbank-save-draft" onclick="manualSaveQbankDraftState(event)" title="Lưu toàn bộ câu hỏi, cây thư mục và ảnh đang biên soạn vào bộ nhớ máy">
+                            💾 Lưu dữ liệu
+                        </button>
+                        
+                        <!-- NÚT CHẾ ĐỘ XẾP CÂU: ĐƯA CÂU ĐÃ ĐÁNH SỐ ID LÊN TRÊN CÙNG, CÂU CHƯA XẾP Ở DƯỚI -->
+                        <button type="button" class="btn-qbank btn-toggle-assigned is-active" id="btn-toggle-assigned" onclick="toggleQbankAssignMode()" title="Chế độ Xếp câu: Câu đã kéo thả & đánh số ID nằm phía trên cùng, câu chưa kéo thả giữ nguyên thứ tự nằm phía dưới">
+                            <span>📦</span> <b>Xếp câu (Trên cùng)</b>
+                        </button>
+
+                        <!-- NÚT TÙY CHỌN ẨN CÂU ĐÃ XẾP -->
+                        <button type="button" class="btn-qbank btn-toggle-hide-assigned" id="btn-qbank-hide-assigned" onclick="toggleHideAssignedQuestions()" title="Bấm để tạm ẩn hoặc hiện lại các câu đã xếp vào thư mục">
+                            <span>🙈</span> <b>Ẩn đã xếp</b>
+                        </button>
+
+                        <button type="button" class="btn-qbank" style="background:#f1f5f9; color:#0284c7; border:1.2px solid #cbd5e1;" onclick="clearQbankFilter()" title="Hủy bỏ lọc để hiển thị toàn bộ câu hỏi trong ngân hàng">
+                            <span>🔄</span> <b>Hiện tất cả</b>
+                        </button>
+
+                        <!-- NÚT XÓA NHIỀU CÂU ĐÃ TÍCH CHỌN -->
+                        <button type="button" class="btn-qbank btn-qbank-delete-multi" id="btn-qbank-delete-selected" onclick="deleteSelectedQbankQuestions()" title="Tích chọn (☑️) một hoặc nhiều câu hỏi bên dưới rồi bấm nút này để xóa hàng loạt">
+                            <span>🗑️</span> <span>Xóa nhiều câu</span>
+                        </button>
+
+                        <!-- NÚT XUẤT FILE THEO CÂY THƯ MỤC NGÂN HÀNG ĐỀ (PDF / WORD) -->
+                        <button type="button" class="btn-qbank btn-qbank-export-file" id="btn-qbank-export-file" onclick="toggleQbankExportPopover(event)" title="Mở cây thư mục ngân hàng đề để chọn và xuất ra file PDF hoặc Word">
+                            <span>📤</span> <span>Xuất file</span>
+                        </button>
+
+                        <!-- NÚT SỬA CÂU / TRANG CHIA ĐÔI CỘT GIỮA (CHỈ SỬA ĐÚNG TRANG ĐANG HIỂN THỊ) -->
+                        <button type="button" class="btn-qbank btn-qbank-edit-mid" id="btn-qbank-edit-page" onclick="toggleQbankPageEditMode(event)" title="Mở chế độ Sửa đề chia đôi chỉ cho đúng trang đang hiển thị (35 hoặc 50 câu, tránh mở tất cả gây chậm giật)">
+                            <span>✏️</span> <span id="btn-qbank-edit-page-text">Sửa trang</span>
+                        </button>
+
+                        <!-- NÚT ẨN / HIỆN CÁC HÀNG Ở CỘT GIỮA -->
+                        <button type="button" class="btn-qbank btn-qbank-mid-vis" id="btn-qbank-mid-vis-toggle" onclick="toggleQbankMidRowsVisMenu(event)" title="Chọn ẩn hoặc hiện từng hàng thanh công cụ ở cột giữa để tiết kiệm không gian xem câu hỏi">
+                            <span>👁️</span> <span id="btn-qbank-mid-vis-text">Ẩn hàng</span>
+                        </button>
+                    </div>
+
+                    <!-- HÀNG 2: ĐƯỜNG DẪN ĐẦY ĐỦ + TÌM CÂU / ID + CHỜ XẾP / NGÂN HÀNG + ĐANG XEM X CÂU + HIỆN TẤT CẢ NGÂN HÀNG -->
+                    <div class="qbank-mid-exam-bar" id="qbank-mid-exam-bar">
+                        <div class="qbank-mid-path-wrap" id="qbank-mid-path-wrap">
+                            <span id="qbank-mid-path-icon">🔍</span>
+                            <span class="qbank-mid-path-text" id="qbank-mid-path-text">Đang xem: <b>Tất cả ngân hàng</b></span>
+                        </div>
+                        <div class="qbank-mid-right-tools" id="qbank-mid-right-tools">
+                            <div id="qbank-mid-search-wrap" style="display:inline-flex; align-items:center; gap:3px; flex-shrink:0;">
+                                <input type="text" id="qbank-mid-search-input"
+                                       placeholder="🔍 Tìm câu / ID..."
+                                       title="Tìm nhanh theo nội dung câu hỏi, đáp án, mã ID hoặc tên đề gốc"
+                                       oninput="onQbankMidSearchInput(this.value)">
+                                <button type="button" id="btn-qbank-mid-search-clear"
+                                        onclick="clearQbankMidSearch()"
+                                        title="Xóa từ khóa tìm kiếm"
+                                        style="display:none;">✕</button>
+                            </div>
+                            <span class="qbank-mid-exam-counter" id="qbank-mid-exam-counter">Chờ xếp: 0 • Ngân hàng: 0</span>
+                            <span class="qbank-mid-viewing-pill" id="qbank-mid-viewing-count">Đang xem: 0 câu</span>
+                            <button type="button" class="btn-clear-filter-inline" id="btn-qbank-show-all-inline" onclick="clearQbankFilter()" style="display:none;" title="Hủy lọc để hiển thị toàn bộ câu hỏi trong ngân hàng">✕ Hiện tất cả ngân hàng</button>
+                        </div>
+                    </div>
+
+                    <!-- HÀNG 3 (DÒNG CUỐI CÙNG): THANH THỐNG KÊ MA TRẬN PHẦN 1..4 -->
+                    <div class="qbank-matrix-stats" id="qbank-matrix-bar">
+                        <span style="color:#64748b; font-style:italic;">Upload file JSON để xem ma trận thống kê 4 mức độ</span>
+                    </div>
+                </div>
+
+                <!-- DANH SÁCH CÂU HỎI TỰ ĐỘNG XẾP ĐÃ ĐÁNH ID LÊN TRÊN & CHƯA XẾP Ở DƯỚI -->
+                <div class="qbank-questions-list" id="qbank-questions-list">
+                    <!-- JS Render Question Cards -->
+                </div>
+            </div>
+
+            <!-- THANH KÉO CO GIÃN CỘT 2 <-> CỘT 3 -->
+            <div class="qbank-col-resizer" id="qbank-resizer-right" title="Giữ chuột và kéo sang trái/phải để co giãn cột 3 (Nhấp đúp để đặt lại mặc định)"></div>
+
+            <!-- CỘT 3: EXAM BUILDER (CO GIÃN ĐƯỢC ĐỘ RỘNG) -->
+            <div class="qbank-col-right" id="qbank-col-right">
+                <h3 style="color:#0f172a; font-size:14px; font-weight:900; margin-bottom:12px; border-bottom:2px solid #e2e8f0; padding-bottom:8px;">🛠️ TRÍCH XUẤT TỪ NGÂN HÀNG</h3>
+                
+                <div class="qbank-exam-builder-form">
+                    <label>Tên đề thi mới:</label>
+                    <input type="text" id="qbank-exam-name" placeholder="VD: Đề thi Giữa kỳ 1 Toán 11...">
+                    
+                    <label>Khối lớp (Folder Google Drive):</label>
+                    <select id="qbank-exam-grade">
+                        <option value="Lop_10">Khối Lớp 10</option>
+                        <option value="Lop_11" selected>Khối Lớp 11</option>
+                        <option value="Lop_12">Khối Lớp 12</option>
+                        <option value="Lop_HSG_11">Khối Lớp HSG 11</option>
+                    </select>
+                </div>
+
+                <div class="qbank-selected-stats" id="qbank-builder-stats">
+                    <p style="color:#64748b;">Chưa chọn câu hỏi nào. Tích chọn (☑️) các câu ở cột giữa để đưa vào đề thi.</p>
+                </div>
+
+                <button class="btn-qbank btn-qbank-warning" id="btn-save-extracted-exam" onclick="saveExtractedExamToBank()" style="padding:12px; font-size:13.5px; width:100%; justify-content:center;">
+                    💾 Lưu đề vào Ngân hàng
+                </button>
+
+                <button type="button" class="btn-qbank btn-qbank-primary" id="btn-open-saved-exams-from-col3" onclick="openSavedExamsFromCreatorCol3(event)" style="padding:10px 12px; font-size:13px; width:100%; justify-content:center; margin-top:8px; background:linear-gradient(135deg, #059669 0%, #047857 100%); border:1.2px solid #6ee7b7;" title="Mở nhanh danh sách Ngân hàng đề (Đã lưu)">
+                    🏦 Ngân hàng đề (Đã lưu)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================== -->
+<!-- 10. MODAL 2: NGÂN HÀNG ĐỀ ĐÃ LƯU -->
+<!-- ============================================== -->
+<div class="qbank-modal-overlay" id="modal-qbank-saved" onclick="if(event.target===this) closeSavedExamsModal();">
+    <div class="qbank-modal-container" style="width: 850px; height: 85vh; max-width:95vw;" onclick="event.stopPropagation()">
+        <div class="qbank-header">
+            <div style="font-size:15px; font-weight:900; display:flex; align-items:center; gap:8px;">
+                <span style="font-size:22px;">🏦</span> <span>NGÂN HÀNG ĐỀ (ĐÃ LƯU)</span>
+            </div>
+            <button onclick="closeSavedExamsModal()" style="background:none; border:none; color:#fff; font-size:22px; font-weight:900; cursor:pointer; padding:0 8px;">✕</button>
+        </div>
+        
+        <div style="padding: 10px 16px 0 16px; background: #f1f5f9; display: flex; align-items: center; gap: 8px;">
+            <b style="font-size: 12.5px; color: #334155;">🔍 Lọc theo khối lớp:</b>
+            <select id="qbank-filter-grade" onchange="filterSavedExamsList(this.value)" style="padding: 5px 10px; border-radius: 6px; border: 1.5px solid #cbd5e1; font-weight: 700; outline: none; background: #fff; font-size: 12px;">
+                <option value="all">Tất cả các khối</option>
+                <option value="Lop_10">Lớp 10</option>
+                <option value="Lop_11">Lớp 11</option>
+                <option value="Lop_12">Lớp 12</option>
+                <option value="Lop_HSG_11">Lớp HSG 11</option>
+            </select>
+        </div>
+
+        <div class="saved-exams-list" id="qbank-saved-list">
+            <!-- JS Render Saved Exams from Supabase -->
+        </div>
+    </div>
+</div>
+
+<!-- ============================================== -->
+<!-- 11. MODAL KHÔI PHỤC TỪ BACKUP DRIVE / JSON -->
+<!-- ============================================== -->
+<div class="qbank-modal-overlay" id="modal-qbank-restore" onclick="if(event.target===this) closeQbankRestoreModal();">
+    <div class="qbank-modal-container" style="width: 500px; height: auto; max-width: 95vw; padding: 18px; background: #ffffff;" onclick="event.stopPropagation()">
+        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1.5px solid #e2e8f0; padding-bottom:8px; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:15px; font-weight:900; color:#0284c7;">♻️ KHÔI PHỤC NGÂN HÀNG CÂU HỎI TỪ BACKUP</h3>
+            <button type="button" onclick="closeQbankRestoreModal()" style="background:none; border:none; font-size:18px; font-weight:900; color:#94a3b8; cursor:pointer;">✕</button>
+        </div>
+
+        <div style="font-size:12px; color:#475569; line-height:1.45; background:#f8fafc; padding:9px 11px; border-radius:8px; border:1px solid #cbd5e1; margin-bottom:12px;">
+            💡 Chọn nạp lại file <b>NganHangCauHoi_Workspace.json</b> từ Google Drive 5TB hoặc từ file Backup đã tải về máy để khôi phục toàn bộ cây thư mục, 4 kho chờ xếp và câu hỏi lên Supabase.
+        </div>
+
+        <div style="margin-bottom:12px; background:#f0f9ff; padding:9px 11px; border-radius:8px; border:1px solid #bae6fd;">
+            <b style="display:block; font-size:12px; color:#0369a1; margin-bottom:6px;">Chế độ khôi phục:</b>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#0f172a; margin-bottom:5px; cursor:pointer;">
+                <input type="radio" name="qbank-restore-mode" value="overwrite" checked>
+                <span>Ghi đè toàn bộ (Khôi phục nguyên trạng theo bản Backup)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#0f172a; cursor:pointer;">
+                <input type="radio" name="qbank-restore-mode" value="merge">
+                <span>Gộp thêm (Chỉ thêm câu chưa có, giữ lại câu hiện tại)</span>
+            </label>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" class="btn-qbank btn-qbank-primary" id="btn-qbank-restore-drive" onclick="restoreQbankFromDriveGAS()" style="width:100%; justify-content:center; padding:10px; font-size:13px;">
+                ☁️ Tải thẳng từ Google Drive 5TB
+            </button>
+
+            <div style="text-align:center; font-size:11px; color:#94a3b8; font-weight:700;">— HOẶC CHỌN FILE BACKUP TỪ MÁY —</div>
+
+            <input type="file" id="qbank-restore-file-input" accept=".json,application/json" style="width:100%; padding:8px; border:1.5px dashed #0284c7; border-radius:8px; font-size:12px; background:#f8fafc; cursor:pointer;" onchange="handleRestoreQbankFileSelected(this)">
+        </div>
+
+        <div id="qbank-restore-status" style="display:none; margin-top:10px; font-size:12px; font-weight:700; padding:8px 10px; border-radius:8px; background:#f0f9ff; border:1px solid #bae6fd;"></div>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+            <button type="button" class="btn-qbank" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;" onclick="closeQbankRestoreModal()">Đóng</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================== -->
+<!-- 12. MODAL AUTO PDF (NHÚNG auto-pdf-img-uploader.html) -->
+<!-- ============================================== -->
+<div class="qbank-modal-overlay autopdf-modal-overlay" id="modal-auto-pdf-uploader" onclick="if(event.target===this) closeAutoPdfModal();">
+    <div class="qbank-modal-container autopdf-modal-container" onclick="event.stopPropagation()">
+        <div class="qbank-header">
+            <div style="font-size:14px; font-weight:900; display:flex; align-items:center; gap:8px; min-width:0;">
+                <span style="font-size:19px;">⚡</span>
+                <span>AUTO PDF ➔ CẮT ẢNH TỰ ĐỘNG &amp; NẠP VÀO KHO / LỚP HỌC</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                <button type="button" class="btn-qbank" style="background:#1e293b; border:1px solid #475569; padding:4px 10px; font-size:11.5px;" onclick="reloadAutoPdfIframe()" title="Làm mới công cụ Auto PDF">🔄 Làm mới</button>
+                <button type="button" onclick="closeAutoPdfModal()" style="background:none; border:none; color:#fff; font-size:21px; font-weight:900; cursor:pointer; padding:0 6px;">✕</button>
+            </div>
+        </div>
+        <iframe id="auto-pdf-iframe" class="autopdf-iframe" title="Công cụ Auto PDF Upload Ảnh"></iframe>
+    </div>
+</div>
+
+<!-- VÙNG DỰNG MODAL QUẢN LÝ TÀI KHOẢN HỌC SINH -->
+<div id="qlhs-modals-root"></div>
+
+<!-- MODULE RIÊNG: QUẢN LÝ TÀI KHOẢN & ĐĂNG NHẬP HỌC SINH -->
+<script src="quan-ly-tai-khoan-hoc-sinh.js"></script>
 
 </body>
 </html>
