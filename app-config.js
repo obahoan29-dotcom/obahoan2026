@@ -1,12 +1,12 @@
 // =========================================================
-// FILE: app-config.js (BẢN FIX TRIỆT ĐỂ CHUYỂN HƯỚNG, BẢO VỆ PHÒNG THI & TỐI ƯU BĂNG THÔNG)
+// FILE: app-config.js (BẢN TẮT CHUYỂN HƯỚNG WEB DỰ PHÒNG & TỐI ƯU BĂNG THÔNG)
 // =========================================================
 
 // THÔNG SỐ DỰ ÁN SUPABASE CỦA THẦY
 const SUPABASE_URL = "https://hrkxydddyjhjkjcxhwvj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_DfBkPm41WeuXniTD5AhagQ_C4OhkxJR";
 
-// CẤU HÌNH WEB DỰ PHÒNG & CHUYỂN HƯỚNG TỰ ĐỘNG
+// CẤU HÌNH WEB DỰ PHÒNG & CHUYỂN HƯỚNG TỰ ĐỘNG (ĐÃ TẮT THEO YÊU CẦU)
 const DEFAULT_BACKUP_WEB_URL = "https://obahoan2026.vercel.app/";
 let SITE_REDIRECT_CONFIG = {
     enabled: false,
@@ -27,7 +27,7 @@ function getSupabaseClient() {
 }
 getSupabaseClient();
 
-// HÀM KIỂM TRA QUYỀN ADMIN (ADMIN KHÔNG BAO GIỜ BỊ CHUYỂN HƯỚNG)
+// HÀM KIỂM TRA QUYỀN ADMIN
 function isSafeAdminBypass() {
     try {
         const urlParams = new URLSearchParams(window.location.search);
@@ -55,128 +55,19 @@ function isExamInProgress() {
     return false;
 }
 
-// HÀM THỰC HIỆN CHUYỂN HƯỚNG SANG WEB DỰ PHÒNG CHO HỌC SINH
+// HÀM THỰC HIỆN CHUYỂN HƯỚNG SANG WEB DỰ PHÒNG (ĐÃ VÔ HIỆU HÓA AN TOÀN)
 function executeStudentRedirect(targetUrl) {
-    if (isSafeAdminBypass()) return;
-    if (isExamInProgress()) return;
-    
-    let destination = targetUrl || DEFAULT_BACKUP_WEB_URL;
-    if (!destination.startsWith("http://") && !destination.startsWith("https://")) {
-        destination = "https://" + destination;
-    }
-    
-    try {
-        const currentSearch = window.location.search;
-        if (currentSearch && destination.endsWith('/')) {
-            destination = destination.slice(0, -1) + currentSearch;
-        } else if (currentSearch) {
-            destination = destination + currentSearch;
-        }
-    } catch(e) {}
-
-    window.location.replace(destination);
+    return;
 }
 
-// LẮNG NGHE & ĐỒNG BỘ CHUYỂN HƯỚNG TỪ SUPABASE (CHIA SẺ PROMISE + TẮT WEBSOCKET CHO HS)
+// ĐÃ BỎ CHỨC NĂNG TỰ CHUYỂN SANG WEB DỰ PHÒNG -> GIỮ STUB AN TOÀN KHÔNG QUERY SUPABASE
 function initGlobalSiteRedirectWatcher() {
-    const isAdmin = isSafeAdminBypass();
-    if (!isAdmin) {
-        try {
-            localStorage.removeItem("site_redirect_config");
-        } catch(e) {}
-    } else {
-        try {
-            const rawRedirect = localStorage.getItem("site_redirect_config");
-            if (rawRedirect) {
-                const parsed = JSON.parse(rawRedirect);
-                if (parsed) {
-                    SITE_REDIRECT_CONFIG = {
-                        enabled: !!parsed.enabled,
-                        targetUrl: parsed.targetUrl || DEFAULT_BACKUP_WEB_URL
-                    };
-                }
-            }
-        } catch(e) {}
-    }
-
-    const client = getSupabaseClient();
-    if (!client) return Promise.resolve(SITE_REDIRECT_CONFIG);
-
-    // Nếu học sinh đang trong phòng thi thi.html thì không cần tốn request kiểm tra chuyển hướng
-    if (isExamInProgress() && !isAdmin) {
-        return Promise.resolve(SITE_REDIRECT_CONFIG);
-    }
-
-    const fetchTask = (async () => {
-        try {
-            const { data, error } = await client
-                .from('app_key_values')
-                .select('value')
-                .eq('key', 'site_redirect_config')
-                .maybeSingle();
-
-            if (!error && data && data.value) {
-                SITE_REDIRECT_CONFIG = {
-                    enabled: !!data.value.enabled,
-                    targetUrl: data.value.targetUrl || DEFAULT_BACKUP_WEB_URL
-                };
-
-                if (isSafeAdminBypass()) {
-                    try {
-                        localStorage.setItem("site_redirect_config", JSON.stringify(SITE_REDIRECT_CONFIG));
-                    } catch(e) {}
-                }
-
-                if (typeof updateRedirectUIElements === 'function') {
-                    updateRedirectUIElements();
-                }
-
-                if (SITE_REDIRECT_CONFIG.enabled && !isSafeAdminBypass() && !isExamInProgress()) {
-                    executeStudentRedirect(SITE_REDIRECT_CONFIG.targetUrl);
-                }
-            } else {
-                SITE_REDIRECT_CONFIG.enabled = false;
-                if (typeof updateRedirectUIElements === 'function') {
-                    updateRedirectUIElements();
-                }
-            }
-        } catch(e) {
-            SITE_REDIRECT_CONFIG.enabled = false;
-        }
-
-        // Chỉ mở kênh Realtime cho Admin để tiết kiệm hàng trăm kết nối WebSocket mỗi ngày
-        if (isSafeAdminBypass()) {
-            try {
-                client.channel('realtime_redirect_watcher')
-                    .on('postgres_changes', {
-                        event: '*',
-                        schema: 'public',
-                        table: 'app_key_values',
-                        filter: 'key=eq.site_redirect_config'
-                    }, payload => {
-                        const fresh = payload.new;
-                        if (fresh && fresh.value) {
-                            SITE_REDIRECT_CONFIG = {
-                                enabled: !!fresh.value.enabled,
-                                targetUrl: fresh.value.targetUrl || DEFAULT_BACKUP_WEB_URL
-                            };
-                            try {
-                                localStorage.setItem("site_redirect_config", JSON.stringify(SITE_REDIRECT_CONFIG));
-                            } catch(e) {}
-                            if (typeof updateRedirectUIElements === 'function') {
-                                updateRedirectUIElements();
-                            }
-                        }
-                    })
-                    .subscribe();
-            } catch(e) {}
-        }
-
-        return SITE_REDIRECT_CONFIG;
-    })();
-
-    window.__siteRedirectPromise = fetchTask;
-    return fetchTask;
+    SITE_REDIRECT_CONFIG.enabled = false;
+    try {
+        localStorage.removeItem("site_redirect_config");
+    } catch(e) {}
+    window.__siteRedirectPromise = Promise.resolve(SITE_REDIRECT_CONFIG);
+    return window.__siteRedirectPromise;
 }
 
 initGlobalSiteRedirectWatcher();
